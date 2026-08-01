@@ -2,8 +2,12 @@
 
 **An interactive difference-in-differences laboratory, where every estimator is scored against a truth that is known rather than assumed.**
 
-> 🔬 **[Open the interactive lab →](https://claude.ai/code/artifact/29b031ec-63e9-404e-9db3-47796c360a07)**
-> Build a design, set the true treatment effects yourself, and watch eleven estimators get graded live.
+[![tests](https://github.com/Anas88650/did-lab/actions/workflows/tests.yml/badge.svg)](https://github.com/Anas88650/did-lab/actions/workflows/tests.yml)
+[![pages](https://github.com/Anas88650/did-lab/actions/workflows/pages.yml/badge.svg)](https://anas88650.github.io/did-lab/)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+> 🔬 **[Open the interactive lab →](https://anas88650.github.io/did-lab/)**
+> Build a design, set the true treatment effects yourself, and watch fourteen estimator families get graded live.
 
 Difference-in-differences is the workhorse of applied economics, and for two decades it was routinely run in a way we now know is wrong whenever treatment arrives at different times and effects differ across units. There are excellent packages implementing the fixes — `did`, `fixest`, `didimputation`, `HonestDiD`, `csdid` — and excellent papers explaining them. What is harder to find is somewhere you can *watch the failure happen*, change one thing, and see what it does.
 
@@ -96,7 +100,7 @@ They are there either way. They are harmless only because the weights sum to one
 ## Quick start
 
 ```bash
-git clone <this repo> && cd did-lab
+git clone https://github.com/Anas88650/did-lab.git && cd did-lab
 pip install -r requirements.txt
 
 python tests/test_didlab.py          # the full verification suite
