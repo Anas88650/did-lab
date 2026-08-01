@@ -1,0 +1,1877 @@
+<title>The DiD Laboratory — when difference-in-differences breaks, and what to use instead</title>
+
+<style>/* didlab — styles. Built into index.html by build.py. */
+
+:root {
+  --paper:#FBFBFC; --surface:#FFFFFF; --sunk:#F2F4F7; --ground:#F6F7F9;
+  --ink:#11151C; --ink-2:#495260; --ink-3:#79828F; --rule:#DCE0E7; --rule-2:#141A22;
+  --accent:#1170C4; --accent-soft:#1170C412;
+  --twfe:#B4610A; --cs:#1170C4; --sa:#0E8F6E; --bjs:#8B5BC7;
+  --pos:#1170C4; --neg:#B4351F; --good:#0E8F6E; --warn:#B4610A;
+  --shadow:0 1px 2px rgba(17,21,28,.04), 0 4px 16px rgba(17,21,28,.05);
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+  --serif: "Palatino Linotype", Palatino, "Iowan Old Style", "Book Antiqua", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper:#0C0F14; --surface:#141922; --sunk:#1A212B; --ground:#10151C;
+    --ink:#E9ECF1; --ink-2:#A6AEBA; --ink-3:#79828F; --rule:#28303B; --rule-2:#C9D0DA;
+    --accent:#3D93D6; --accent-soft:#3D93D61C;
+    --twfe:#C07E20; --cs:#3D93D6; --sa:#189070; --bjs:#9070CC;
+    --pos:#3D93D6; --neg:#D4664A; --good:#189070; --warn:#C07E20;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 4px 18px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"] {
+  --paper:#0C0F14; --surface:#141922; --sunk:#1A212B; --ground:#10151C;
+  --ink:#E9ECF1; --ink-2:#A6AEBA; --ink-3:#79828F; --rule:#28303B; --rule-2:#C9D0DA;
+  --accent:#3D93D6; --accent-soft:#3D93D61C;
+  --twfe:#C07E20; --cs:#3D93D6; --sa:#189070; --bjs:#9070CC;
+  --pos:#3D93D6; --neg:#D4664A; --good:#189070; --warn:#C07E20;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 4px 18px rgba(0,0,0,.25);
+}
+:root[data-theme="light"] {
+  --paper:#FBFBFC; --surface:#FFFFFF; --sunk:#F2F4F7; --ground:#F6F7F9;
+  --ink:#11151C; --ink-2:#495260; --ink-3:#79828F; --rule:#DCE0E7; --rule-2:#141A22;
+  --accent:#1170C4; --accent-soft:#1170C412;
+  --twfe:#B4610A; --cs:#1170C4; --sa:#0E8F6E; --bjs:#8B5BC7;
+  --pos:#1170C4; --neg:#B4351F; --good:#0E8F6E; --warn:#B4610A;
+  --shadow:0 1px 2px rgba(17,21,28,.04), 0 4px 16px rgba(17,21,28,.05);
+}
+
+body { background: var(--paper); color: var(--ink); font-family: var(--serif); font-size: 16.5px; line-height: 1.6; }
+.wrap { max-width: 1140px; margin: 0 auto; padding: 0 20px 96px; }
+
+/* ---------- masthead ---------- */
+.mast { padding: 40px 0 22px; border-bottom: 2px solid var(--rule-2); }
+.kicker { font-family: var(--mono); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-3); }
+h1 { font-size: 34px; font-weight: 600; letter-spacing: -.015em; line-height: 1.15; margin: 8px 0 10px; text-wrap: balance; }
+.lede { font-size: 17.5px; color: var(--ink-2); max-width: 70ch; }
+
+/* ---------- sticky control rail ---------- */
+.rail { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--paper) 88%, transparent);
+        backdrop-filter: blur(10px); border-bottom: 1px solid var(--rule); margin-bottom: 26px; }
+.rail-inner { max-width: 1140px; margin: 0 auto; padding: 11px 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.rail .label { font-family: var(--mono); font-size: 9.5px; letter-spacing: .15em; text-transform: uppercase; color: var(--ink-3); margin-right: 2px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ---------- controls ---------- */
+button, select, input { font: inherit; }
+.chip, .btn {
+  font-family: var(--sans); font-size: 12.5px; font-weight: 500; letter-spacing: .005em;
+  background: var(--surface); color: var(--ink-2); border: 1px solid var(--rule);
+  border-radius: 7px; padding: 7px 12px; cursor: pointer;
+  transition: background .16s ease, color .16s ease, border-color .16s ease, transform .1s ease, box-shadow .16s ease;
+}
+.chip:hover, .btn:hover { color: var(--ink); border-color: color-mix(in srgb, var(--accent) 45%, var(--rule)); box-shadow: var(--shadow); }
+.chip:active, .btn:active { transform: translateY(1px); }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: var(--shadow); }
+.chip[aria-pressed="true"]:hover { color: #fff; }
+.btn.ghost { background: transparent; }
+:where(button, select, input, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 7px; }
+
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(178px, 1fr)); gap: 15px 20px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-family: var(--sans); }
+.field > label { font-family: var(--mono); font-size: 9.5px; letter-spacing: .13em; text-transform: uppercase; color: var(--ink-3); display: flex; justify-content: space-between; gap: 8px; }
+.field > label b { color: var(--accent); font-variant-numeric: tabular-nums; font-weight: 600; }
+select { background: var(--ground); color: var(--ink); border: 1px solid var(--rule); border-radius: 7px; padding: 8px 10px; font-size: 13px; cursor: pointer; transition: border-color .16s ease; }
+select:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--rule)); }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 20px; background: transparent; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 99px; background: var(--rule); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 99px; background: var(--rule); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%; background: var(--accent); margin-top: -5.5px; border: 2px solid var(--surface); box-shadow: var(--shadow); transition: transform .12s ease; }
+input[type=range]::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); }
+input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.18); }
+
+/* ---------- verdict ---------- */
+.verdict { border: 1px solid var(--rule); border-left: 4px solid var(--accent); background: var(--surface);
+           border-radius: 10px; padding: 18px 20px; box-shadow: var(--shadow); margin-bottom: 30px;
+           transition: border-color .2s ease; }
+.verdict.bad { border-left-color: var(--neg); }
+.verdict.good { border-left-color: var(--good); }
+.verdict .vk { font-family: var(--mono); font-size: 9.5px; letter-spacing: .15em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 7px; }
+.verdict p { font-size: 18px; line-height: 1.5; text-wrap: pretty; }
+.verdict b { font-weight: 600; }
+.verdict .num { font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; }
+.verdict .num.bad { color: var(--neg); } .verdict .num.good { color: var(--good); }
+
+/* ---------- steps ---------- */
+.step { margin: 34px 0; scroll-margin-top: 70px; }
+.step > h2 { font-family: var(--sans); font-size: 20px; font-weight: 600; letter-spacing: -.01em; display: flex; align-items: baseline; gap: 11px; margin-bottom: 6px; }
+.step > h2 .n { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--accent);
+                border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft);
+                border-radius: 6px; padding: 3px 7px; letter-spacing: .06em; flex: none; }
+.step > .why { color: var(--ink-2); max-width: 72ch; margin-bottom: 16px; font-size: 16px; }
+
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; }
+.card > header { padding: 12px 16px; border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.card > header h3 { font-family: var(--mono); font-size: 10px; letter-spacing: .15em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+.card > header .note { font-family: var(--mono); font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.card .pad { padding: 14px 16px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+
+canvas { display: block; width: 100%; }
+
+/* ---------- tables ---------- */
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-family: var(--mono); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+thead th { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); font-weight: 600;
+           text-align: right; padding: 0 0 8px; border-bottom: 1px solid var(--rule-2); white-space: nowrap; }
+thead th:first-child { text-align: left; }
+tbody td { padding: 8px 0; border-bottom: 1px solid var(--rule); text-align: right; white-space: nowrap; }
+tbody td:first-child { text-align: left; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr { transition: background .14s ease; }
+tbody tr:hover { background: var(--sunk); }
+tr.truth td { background: var(--sunk); font-weight: 700; }
+tr.muted td { color: var(--ink-3); }
+.name { display: inline-flex; align-items: center; gap: 8px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.tag { font-family: var(--mono); font-size: 9px; letter-spacing: .09em; text-transform: uppercase;
+       border-radius: 4px; padding: 2px 6px; border: 1px solid; }
+.tag.ok { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, transparent); }
+.tag.bad { color: var(--neg); border-color: color-mix(in srgb, var(--neg) 45%, transparent); }
+.tag.na { color: var(--ink-3); border-color: var(--rule); }
+.bias-bad { color: var(--neg); font-weight: 700; }
+.bias-ok { color: var(--good); }
+
+/* ---------- verification strip ---------- */
+.verify { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1px; background: var(--rule); border-radius: 10px; overflow: hidden; border: 1px solid var(--rule); }
+.vcell { background: var(--surface); padding: 13px 15px; display: flex; flex-direction: column; gap: 3px; }
+.vcell .k { font-family: var(--mono); font-size: 9px; letter-spacing: .11em; text-transform: uppercase; color: var(--ink-3); }
+.vcell .v { font-family: var(--mono); font-size: 15px; font-variant-numeric: tabular-nums; }
+.vcell .v.ok { color: var(--good); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 7px 16px; padding: 2px 16px 14px; font-family: var(--sans); font-size: 12px; color: var(--ink-2); }
+.legend .item { display: inline-flex; align-items: center; gap: 7px; }
+.legend .ln { width: 17px; border-top: 2.5px solid; border-radius: 2px; }
+
+.notes { max-width: 72ch; color: var(--ink-2); display: flex; flex-direction: column; gap: 13px; }
+.notes b { color: var(--ink); font-weight: 600; }
+code { font-family: var(--mono); font-size: 13.5px; color: var(--ink); background: var(--sunk); padding: 1.5px 5px; border-radius: 5px; }
+.hint { font-family: var(--sans); font-size: 12.5px; color: var(--ink-3); padding: 0 16px 14px; }
+.hidden { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="rail">
+  <div class="rail-inner">
+    <span class="label">Scenario</span>
+    <div class="chips" id="chips"></div>
+    <button class="btn ghost" id="resample" title="Draw a new sample from the same design">New sample ↻</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="mast">
+    <span class="kicker">Interactive · every number recomputed live in your browser</span>
+    <h1>The DiD Laboratory</h1>
+    <p class="lede">Difference-in-differences is the workhorse of applied economics, and for twenty years it was run in a way we now know is wrong whenever treatment arrives at different times and effects differ across units. This page lets you build such a design, set the true effects yourself, and watch eleven estimators get scored against a truth that is <em>known</em> rather than assumed.</p>
+  </header>
+
+  <p class="hint" style="padding:14px 0 0" id="claim"></p>
+
+  <div class="verdict" id="verdict" style="margin-top:16px">
+    <div class="vk">What is happening here</div>
+    <p id="verdictText"></p>
+  </div>
+
+  <section class="card">
+    <header><h3>Build your own design</h3><span class="note">everything below updates as you move these</span></header>
+    <div class="pad"><div class="controls" id="controls"></div></div>
+  </section>
+
+  <!-- ===================== 1 ===================== -->
+  <section class="step">
+    <h2><span class="n">1</span> What the data look like</h2>
+    <p class="why">Each row is a unit, each column a period, and shading marks treatment. Units are sorted by when they were first treated, so the staircase you see <em>is</em> the identification problem: with a staggered rollout there is no single "before" and "after", and the regression has to decide for itself which comparisons to make.</p>
+    <div class="card">
+      <header><h3>Treatment adoption</h3><span class="note" id="noteAdopt"></span></header>
+      <div class="pad" style="padding-bottom:4px"><canvas id="cvAdopt"></canvas></div>
+      <div class="legend" id="legAdopt"></div>
+    </div>
+  </section>
+
+  <!-- ===================== 2 ===================== -->
+  <section class="step">
+    <h2><span class="n">2</span> What each estimator says</h2>
+    <p class="why">The dashed line is the true average effect on the treated — available only because this is a simulation. Dots are point estimates, bars are 95% intervals from a unit-level bootstrap. Anything far from the dashed line is an estimator that would have misled you on this design.</p>
+    <div class="card">
+      <header><h3>Estimates against the truth</h3><span class="note" id="ciNote">computing intervals…</span></header>
+      <div class="pad"><canvas id="cvEst"></canvas></div>
+      <div class="pad" style="padding-top:0"><div class="tablewrap"><table>
+        <thead><tr><th>Estimator</th><th>Estimate</th><th>95% CI</th><th>Bias</th><th></th></tr></thead>
+        <tbody id="estRows"></tbody>
+      </table></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== 3 ===================== -->
+  <section class="step">
+    <h2><span class="n">3</span> Why two-way fixed effects goes wrong</h2>
+    <p class="why">TWFE does not estimate the average effect. It estimates a <b>weighted</b> average, <code>β = Σ w·τ</code>, where the weights are whatever falls out of residualising treatment on unit and time effects. Those weights always sum to one, which is why TWFE is exactly right when every effect is identical. But some are <b>negative</b> — and negative weights come from the <em>timing design</em>, not from heterogeneity. Set the effects to be constant and you will still see negative weights; they simply stop mattering.</p>
+    <div class="grid2">
+      <div class="card">
+        <header><h3>The implicit weights</h3><span class="note" id="noteWts"></span></header>
+        <div class="pad" style="padding-bottom:4px"><canvas id="cvWts"></canvas></div>
+      </div>
+      <div class="card">
+        <header><h3>Goodman-Bacon decomposition</h3><span class="note">every 2×2 comparison TWFE is averaging</span></header>
+        <div class="pad" style="padding-bottom:4px"><canvas id="cvBacon"></canvas></div>
+        <div class="legend" id="legBacon"></div>
+      </div>
+    </div>
+    <p class="why" style="margin-top:14px">Each bubble is one 2×2 comparison, placed by how much weight it carries and what it estimates. The red ones use <b>already-treated units as controls</b>. When an early cohort's effect is still growing, its outcome is rising for reasons that have nothing to do with the later cohort — so that comparison reads the later cohort's effect as negative, and drags the whole estimate down.</p>
+    <div class="card" style="margin-top:14px">
+      <header><h3>The comparisons, by weight</h3></header>
+      <div class="pad"><div class="tablewrap"><table>
+        <thead><tr><th>Comparison</th><th>Weight</th><th>2×2 estimate</th></tr></thead>
+        <tbody id="baconRows"></tbody>
+      </table></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== 4 ===================== -->
+  <section class="step">
+    <h2><span class="n">4</span> The dynamic path</h2>
+    <p class="why">Effects rarely arrive all at once. The event study traces them by time since treatment; the black line is the truth. Where TWFE's line bends away from it, the leads and lags are contaminated by the same bad comparisons — which is why a TWFE event study can show a spurious pre-trend even when parallel trends holds perfectly.</p>
+    <div class="card">
+      <header><h3>Effect by time since treatment</h3><span class="note">period −1 is the reference</span></header>
+      <div class="pad" style="padding-bottom:4px"><canvas id="cvEvent"></canvas></div>
+      <div class="legend" id="legEvent"></div>
+    </div>
+  </section>
+
+  <!-- ===================== 5 ===================== -->
+  <section class="step" id="condStep">
+    <h2><span class="n">5</span> When trends depend on covariates</h2>
+    <p class="why">Everything so far assumed parallel trends holds <em>unconditionally</em>. Often it only holds <b>given covariates</b>: the places that adopted earlier were different to begin with, and those same differences drive the trend. Then even Callaway–Sant'Anna is biased, because its clean control group is no longer a valid counterfactual. You need covariate adjustment — model the outcome, weight by the propensity score, or do both. The <b>doubly robust</b> estimator is consistent if <em>either</em> model is right, which is why it is the one to reach for by default.</p>
+    <div class="card" id="condPrompt">
+      <div class="pad" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <div style="flex:1 1 320px;color:var(--ink-2);font-size:15px">
+          This design has no covariates, so the three conditional estimators have nothing to adjust for and are listed as unavailable in step 2. Switch on selection into treatment and a covariate-driven trend to see unconditional estimators break and doubly robust survive.
+        </div>
+        <button class="btn" id="enableCov" style="flex:none">Turn on covariate-driven trends →</button>
+      </div>
+    </div>
+    <div class="card hidden" id="condLive">
+      <header><h3>Conditional estimators on this design</h3><span class="note" id="condNote"></span></header>
+      <div class="pad"><div class="tablewrap"><table>
+        <thead><tr><th>Adjustment</th><th>Estimate</th><th>Bias</th><th>Consistent when…</th></tr></thead>
+        <tbody id="condRows"></tbody>
+      </table></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== 6 ===================== -->
+  <section class="step">
+    <h2><span class="n">6</span> How wrong could parallel trends be?</h2>
+    <p class="why">Flat pre-trends are weak evidence: the test is often underpowered against exactly the violations that would matter. Rambachan and Roth's answer is to stop testing and start bounding. Allow the post-treatment violation to be at most <b>M̄ times</b> the largest wobble already visible before treatment, and ask how large M̄ has to get before the conclusion dies. That number — the <b>breakdown value</b> — is far more informative than a pre-trend p-value.</p>
+    <div class="card">
+      <header><h3>Sensitivity to violations of parallel trends</h3><span class="note" id="noteHonest"></span></header>
+      <div class="pad" style="padding-bottom:4px"><canvas id="cvHonest"></canvas></div>
+      <p class="hint">A breakdown value above 1 means the finding survives post-treatment violations <em>larger</em> than anything visible in the pre-period. Below 1, a violation no worse than what you can already see would overturn it.</p>
+    </div>
+  </section>
+
+  <!-- ===================== 7 ===================== -->
+  <section class="step">
+    <h2><span class="n">7</span> Which estimator should you actually use?</h2>
+    <p class="why">There is no universally best choice; there is a best choice given your design. This is the short version.</p>
+    <div class="card"><div class="pad"><div class="tablewrap"><table>
+      <thead><tr><th>If your design is…</th><th>Use</th><th>Because</th></tr></thead>
+      <tbody>
+        <tr><td>One adoption date, clean controls</td><td>Plain 2×2 DiD or TWFE</td><td>They coincide; nothing is contaminated</td></tr>
+        <tr><td>Staggered, effects may differ</td><td>Callaway–Sant'Anna, Sun–Abraham, BJS or ETWFE</td><td>None uses an already-treated unit as a control</td></tr>
+        <tr><td>Staggered, no never-treated group</td><td>Callaway–Sant'Anna with not-yet-treated controls</td><td>The last cohort's late effects are simply not identified — check what your estimator silently did about that</td></tr>
+        <tr><td>Trends depend on covariates</td><td>Doubly robust conditional DiD</td><td>Consistent if either the outcome or the propensity model is right</td></tr>
+        <tr><td>Treatment switches on and off</td><td>de Chaisemartin–D'Haultfœuille DID_M</td><td>Cohorts and event time do not exist; the others assume they do</td></tr>
+        <tr><td>Only part of the treated group is eligible</td><td>Triple difference</td><td>Nets out shocks hitting the treated units for other reasons</td></tr>
+        <tr><td>Treatment has an intensity, not a switch</td><td>Continuous-dose DiD</td><td>The TWFE dose coefficient is not the average causal response</td></tr>
+        <tr><td>Pre-trends look "fine"</td><td>Honest DiD on top of whichever you chose</td><td>Report a breakdown value, not a passed test</td></tr>
+      </tbody>
+    </table></div></div></div>
+  </section>
+
+  <!-- ===================== verification ===================== -->
+  <section class="step">
+    <h2><span class="n">✓</span> The tool checking itself</h2>
+    <p class="why">These are algebraic identities that must hold in any dataset. If one of them drifted, something in the implementation would be wrong — so they are recomputed live rather than asserted in a comment.</p>
+    <div class="verify" id="verify"></div>
+  </section>
+
+  <section class="step notes">
+    <h2 style="font-family:var(--mono);font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-3)">How far to trust this</h2>
+    <p>Panels are <b>balanced</b>, which makes the two-way within transformation exact and removes a whole class of numerical error from the comparison. Parallel trends holds by construction unless you switch on a differential trend or covariate-driven trends. That is deliberate: it isolates the weighting problem from everything else that can go wrong in real data.</p>
+    <p>Standard errors are a unit-level bootstrap — honest, but not identical to the analytic variances the published packages report. The Honest DiD panel implements the <em>sensitivity bound</em>, inflated by a normal critical value; it is not the conditional/hybrid inference procedure of the HonestDiD package, and formal coverage under partial identification does not follow from it.</p>
+    <p>The Python reference implementation, its test suite, and the R and Stata companions are in the repository. Every estimator is checked three ways: algebraic identities that must hold in any dataset, exact recovery of the true effect when noise is switched off, and agreement between implementations that theory says should coincide. The JavaScript engine running this page is checked against the Python reference on identical panels — 152 comparisons, agreeing to nine decimal places or better.</p>
+    <p><b>What a simulation cannot tell you</b> is whether parallel trends holds in <em>your</em> data. Nothing can. That remains an argument you have to make, and the most this page can do is show you how much it would cost you to be wrong.</p>
+  </section>
+</div>
+
+<script>/*
+ * didlab.js — browser port of the Python reference engine in ../didlab/.
+ *
+ * This file is the single source of truth for the JS engine. web/index.html is
+ * GENERATED from it by build.py; never edit the engine inside the built HTML.
+ *
+ * tests/test_js_port.js checks this file against the Python reference on identical
+ * panels exported by tools/export_panels.py, so the two implementations are held
+ * to agreement rather than assumed to agree.
+ *
+ * Panels are matrices of shape (N, T): arrays of Float64Array rows.
+ * Cohort g[i] is the first treated period; Infinity marks never-treated.
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.DIDLAB = factory();
+}(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var CRIT = 1.959963984540054;
+
+  /* ===================== rng ===================== */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function normals(rnd, n) {
+    var out = new Float64Array(n);
+    for (var i = 0; i < n; i += 2) {
+      var u = Math.max(rnd(), 1e-12), v = rnd(), r = Math.sqrt(-2 * Math.log(u));
+      out[i] = r * Math.cos(2 * Math.PI * v);
+      if (i + 1 < n) out[i + 1] = r * Math.sin(2 * Math.PI * v);
+    }
+    return out;
+  }
+
+  /* ===================== linear algebra ===================== */
+  function mk(N, T) { var a = []; for (var i = 0; i < N; i++) a.push(new Float64Array(T)); return a; }
+
+  function demean(X, N, T) {
+    var ri = new Float64Array(N), ct = new Float64Array(T), tot = 0, i, t;
+    for (i = 0; i < N; i++) { var s = 0; for (t = 0; t < T; t++) { s += X[i][t]; ct[t] += X[i][t]; } ri[i] = s / T; tot += s; }
+    tot /= (N * T);
+    for (t = 0; t < T; t++) ct[t] /= N;
+    var out = mk(N, T);
+    for (i = 0; i < N; i++) for (t = 0; t < T; t++) out[i][t] = X[i][t] - ri[i] - ct[t] + tot;
+    return out;
+  }
+
+  /** Solve A x = b for small dense A (Gaussian elimination, partial pivoting). */
+  function solve(A, b) {
+    var m = b.length, i, j, k;
+    var M = A.map(function (r, ri) { return Float64Array.from(r).concat ? Float64Array.from(r) : r.slice(); });
+    var y = Float64Array.from(b);
+    for (k = 0; k < m; k++) {
+      var piv = k;
+      for (i = k + 1; i < m; i++) if (Math.abs(M[i][k]) > Math.abs(M[piv][k])) piv = i;
+      var tmp = M[k]; M[k] = M[piv]; M[piv] = tmp;
+      var tb = y[k]; y[k] = y[piv]; y[piv] = tb;
+      if (Math.abs(M[k][k]) < 1e-13) continue;
+      for (i = k + 1; i < m; i++) {
+        var f = M[i][k] / M[k][k];
+        for (j = k; j < m; j++) M[i][j] -= f * M[k][j];
+        y[i] -= f * y[k];
+      }
+    }
+    var x = new Float64Array(m);
+    for (i = m - 1; i >= 0; i--) {
+      var s = y[i];
+      for (j = i + 1; j < m; j++) s -= M[i][j] * x[j];
+      x[i] = Math.abs(M[i][i]) < 1e-13 ? NaN : s / M[i][i];
+    }
+    return x;
+  }
+
+  /** Inverse of a small dense matrix, by solving against each unit vector. */
+  function inv(A) {
+    var m = A.length, out = [], i, j;
+    for (i = 0; i < m; i++) out.push(new Float64Array(m));
+    for (j = 0; j < m; j++) {
+      var e = new Float64Array(m); e[j] = 1;
+      var x = solve(A, e);
+      for (i = 0; i < m; i++) out[i][j] = x[i];
+    }
+    return out;
+  }
+
+  /**
+   * CR1 cluster-robust SEs for a multi-column demeaned model, clustered on units.
+   * Mirrors didlab.core.cluster_se exactly so the Python and JS event studies (and
+   * therefore the Honest DiD bounds built on them) are comparable.
+   */
+  function clusterSEmulti(cols, y, beta, keep, N, T) {
+    var m = keep.length, n = y.length, i, j, l;
+    if (!m) return [];
+    var XtX = [], u = new Float64Array(n);
+    for (j = 0; j < m; j++) XtX.push(new Float64Array(m));
+    for (i = 0; i < n; i++) {
+      var fit = 0;
+      for (j = 0; j < m; j++) fit += beta[keep[j]] * cols[keep[j]][i];
+      u[i] = y[i] - fit;
+    }
+    for (j = 0; j < m; j++) for (l = 0; l < m; l++) {
+      var s = 0, cj = cols[keep[j]], cl = cols[keep[l]];
+      for (i = 0; i < n; i++) s += cj[i] * cl[i];
+      XtX[j][l] = s;
+    }
+    var bread = inv(XtX), meat = [];
+    for (j = 0; j < m; j++) meat.push(new Float64Array(m));
+    for (var g = 0; g < N; g++) {
+      var sc = new Float64Array(m);
+      for (var t = 0; t < T; t++) {
+        var idx = g * T + t;
+        for (j = 0; j < m; j++) sc[j] += cols[keep[j]][idx] * u[idx];
+      }
+      for (j = 0; j < m; j++) for (l = 0; l < m; l++) meat[j][l] += sc[j] * sc[l];
+    }
+    var adj = (N / Math.max(N - 1, 1)) * ((n - 1) / Math.max(n - m, 1));
+    var se = new Array(m);
+    for (j = 0; j < m; j++) {
+      var v = 0;
+      for (var a = 0; a < m; a++) for (var b = 0; b < m; b++) v += bread[j][a] * meat[a][b] * bread[b][j];
+      se[j] = Math.sqrt(Math.max(v * adj, 0));
+    }
+    return se;
+  }
+
+  /** OLS on a list of column vectors; collinear columns are dropped (NaN slots). */
+  function olsCols(cols, y) { return olsColsFull(cols, y).beta; }
+
+  function olsColsFull(cols, y) {
+    var k = cols.length, n = y.length, keep = [], Q = [], i, j;
+    for (j = 0; j < k; j++) {
+      var v = Float64Array.from(cols[j]), n0 = 0;
+      for (i = 0; i < n; i++) n0 += v[i] * v[i];
+      n0 = Math.sqrt(n0);
+      for (var q = 0; q < Q.length; q++) {
+        var d = 0, Qq = Q[q];
+        for (i = 0; i < n; i++) d += Qq[i] * v[i];
+        for (i = 0; i < n; i++) v[i] -= d * Qq[i];
+      }
+      var nv = 0; for (i = 0; i < n; i++) nv += v[i] * v[i]; nv = Math.sqrt(nv);
+      if (nv > 1e-9 * Math.max(1, n0)) { for (i = 0; i < n; i++) v[i] /= nv; Q.push(v); keep.push(j); }
+    }
+    var m = keep.length, A = [], b = new Float64Array(m);
+    for (var r = 0; r < m; r++) {
+      A.push(new Float64Array(m));
+      var cr = cols[keep[r]];
+      for (var c = 0; c < m; c++) {
+        var cc = cols[keep[c]], s = 0;
+        for (i = 0; i < n; i++) s += cr[i] * cc[i];
+        A[r][c] = s;
+      }
+      var sy = 0; for (i = 0; i < n; i++) sy += cr[i] * y[i]; b[r] = sy;
+    }
+    var sol = m ? solve(A, b) : [];
+    var beta = new Array(k).fill(NaN);
+    for (var z = 0; z < m; z++) beta[keep[z]] = sol[z];
+    return { beta: beta, keep: keep };
+  }
+
+  /** Cluster-robust SE (CR1) for a single-regressor demeaned model. */
+  function clusterSE1(x, y, beta, N, T) {
+    var bread = 0, i, t;
+    for (i = 0; i < N; i++) for (t = 0; t < T; t++) bread += x[i][t] * x[i][t];
+    var meat = 0;
+    for (i = 0; i < N; i++) {
+      var s = 0;
+      for (t = 0; t < T; t++) s += x[i][t] * (y[i][t] - beta * x[i][t]);
+      meat += s * s;
+    }
+    var n = N * T, adj = (N / Math.max(N - 1, 1)) * ((n - 1) / Math.max(n - 1, 1));
+    return Math.sqrt(Math.max(meat / (bread * bread) * adj, 0));
+  }
+
+  /** Logistic regression by IRLS. X is an array of Float64Array rows. */
+  function logitIRLS(X, d) {
+    var n = X.length, k = X[0].length, b = new Float64Array(k), it, i, j, l;
+    for (it = 0; it < 60; it++) {
+      var A = [], rhs = new Float64Array(k);
+      for (j = 0; j < k; j++) A.push(new Float64Array(k));
+      for (i = 0; i < n; i++) {
+        var eta = 0;
+        for (j = 0; j < k; j++) eta += X[i][j] * b[j];
+        eta = Math.max(-30, Math.min(30, eta));
+        var p = 1 / (1 + Math.exp(-eta)), W = Math.max(p * (1 - p), 1e-10);
+        var z = eta + (d[i] - p) / W;
+        for (j = 0; j < k; j++) {
+          rhs[j] += W * X[i][j] * z;
+          for (l = 0; l < k; l++) A[j][l] += W * X[i][j] * X[i][l];
+        }
+      }
+      var nb = solve(A, rhs), delta = 0;
+      for (j = 0; j < k; j++) { if (!isFinite(nb[j])) { nb[j] = b[j]; } delta = Math.max(delta, Math.abs(nb[j] - b[j])); }
+      b = nb;
+      if (delta < 1e-11) break;
+    }
+    var p = new Float64Array(n);
+    for (i = 0; i < n; i++) {
+      var e2 = 0;
+      for (j = 0; j < k; j++) e2 += X[i][j] * b[j];
+      p[i] = 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, e2))));
+    }
+    return { beta: b, p: p };
+  }
+
+  /* ===================== data generating process ===================== */
+  function makePanel(o) {
+    var N = o.N, T = o.T, rnd = mulberry32((o.seed >>> 0) || 1), i, t;
+    var nCov = o.nCov || 0;
+    var X = null;
+    if (nCov) {
+      var xs = normals(rnd, N * nCov);
+      X = []; for (i = 0; i < N; i++) { var row = new Float64Array(nCov); for (var c = 0; c < nCov; c++) row[c] = xs[i * nCov + c]; X.push(row); }
+    }
+
+    // cohort assignment, optionally selected on X
+    var spec = o.cohorts, tot = 0;
+    for (i = 0; i < spec.length; i++) tot += spec[i].share;
+    var counts = [], acc = 0;
+    for (i = 0; i < spec.length; i++) {
+      var cnt = (i === spec.length - 1) ? N - acc : Math.floor(spec[i].share / tot * N);
+      counts.push(cnt); acc += cnt;
+    }
+    var order = [];
+    for (i = 0; i < N; i++) order.push(i);
+    if (X && o.covSelection) {
+      var noise = normals(rnd, N);
+      var score = order.map(function (i2) {
+        var s = 0; for (var c2 = 0; c2 < nCov; c2++) s += X[i2][c2];
+        return { i: i2, v: s * o.covSelection + noise[i2] };
+      });
+      score.sort(function (a, b) { return a.v - b.v; });
+      order = score.map(function (s) { return s.i; });
+    } else {
+      for (i = N - 1; i > 0; i--) { var j2 = Math.floor(rnd() * (i + 1)); var tm = order[i]; order[i] = order[j2]; order[j2] = tm; }
+    }
+    var g = new Float64Array(N), pos = 0;
+    for (i = 0; i < spec.length; i++) for (var q = 0; q < counts[i]; q++) g[order[pos++]] = spec[i].g;
+
+    // treatment path
+    var D = mk(N, T), dose = new Float64Array(N).fill(1);
+    if (o.design === "switching") {
+      for (i = 0; i < N; i++) {
+        D[i][0] = rnd() < 0.3 ? 1 : 0;
+        for (t = 1; t < T; t++) D[i][t] = rnd() < 0.25 ? 1 - D[i][t - 1] : D[i][t - 1];
+        var first = Infinity;
+        for (t = 0; t < T; t++) if (D[i][t] > 0) { first = t; break; }
+        g[i] = first;
+      }
+    } else {
+      for (i = 0; i < N; i++) for (t = 0; t < T; t++) D[i][t] = (isFinite(g[i]) && t >= g[i]) ? 1 : 0;
+    }
+    if (o.design === "dose") for (i = 0; i < N; i++) { dose[i] = 0.2 + 0.8 * rnd(); for (t = 0; t < T; t++) D[i][t] *= dose[i]; }
+
+    var elig = null;
+    if (o.design === "ddd") { elig = new Float64Array(N); for (i = 0; i < N; i++) elig[i] = rnd() < 0.5 ? 1 : 0; }
+
+    var gset = [];
+    for (i = 0; i < N; i++) if (isFinite(g[i]) && gset.indexOf(g[i]) < 0) gset.push(g[i]);
+    gset.sort(function (a, b) { return a - b; });
+
+    function effect(gi, e) {
+      var rank = gset.indexOf(gi), mid = (gset.length - 1) / 2;
+      var spread = gset.length > 1 ? (o.spread || 0) * (rank - mid) / Math.max(mid, 1) : 0;
+      return (o.base || 0) + (o.slope || 0) * e + spread;
+    }
+    var tau = mk(N, T);
+    for (i = 0; i < N; i++) {
+      if (!isFinite(g[i])) continue;
+      for (t = 0; t < T; t++) if (D[i][t] > 0) {
+        var e = o.design === "switching" ? 0 : t - g[i];
+        tau[i][t] = effect(g[i], Math.max(e, 0)) * (o.design === "dose" ? dose[i] : 1);
+      }
+      if (elig && elig[i] === 0) for (t = 0; t < T; t++) tau[i][t] = 0;
+    }
+
+    var au = normals(rnd, N), lt = normals(rnd, T), ep = normals(rnd, N * T);
+    var Y = mk(N, T), Y0 = mk(N, T);
+    for (i = 0; i < N; i++) {
+      var xsum = 0;
+      if (X) for (var c3 = 0; c3 < nCov; c3++) xsum += X[i][c3];
+      for (t = 0; t < T; t++) {
+        var v = au[i] + 0.5 * lt[t] + ep[i * T + t] * (o.noise || 0);
+        if (X && o.covTrend) v += xsum * o.covTrend * t;
+        if (o.trend && isFinite(g[i])) v += o.trend * t;
+        if (elig) v += 0.4 * elig[i] + 0.1 * elig[i] * t;
+        Y0[i][t] = v; Y[i][t] = v + tau[i][t];
+      }
+    }
+    return { Y: Y, D: D, g: g, tau: tau, Y0: Y0, X: X, elig: elig, N: N, T: T,
+             design: o.design, gset: gset, dose: dose };
+  }
+
+  /* ===================== truth ===================== */
+  function trueATT(P) {
+    var s = 0, n = 0;
+    for (var i = 0; i < P.N; i++) for (var t = 0; t < P.T; t++) if (P.D[i][t] > 0) { s += P.tau[i][t]; n++; }
+    return n ? s / n : NaN;
+  }
+  function trueDynamic(P) {
+    var num = {}, den = {};
+    for (var i = 0; i < P.N; i++) { if (!isFinite(P.g[i])) continue;
+      for (var t = P.g[i]; t < P.T; t++) { var e = t - P.g[i]; num[e] = (num[e] || 0) + P.tau[i][t]; den[e] = (den[e] || 0) + 1; } }
+    var o = {}; for (var k in num) o[k] = num[k] / den[k];
+    return o;
+  }
+  function trueSwitchEffect(P) {
+    var num = 0, den = 0;
+    for (var t = 1; t < P.T; t++) for (var i = 0; i < P.N; i++) {
+      var p = P.D[i][t - 1], c = P.D[i][t];
+      if (p === 0 && c === 1) { num += P.tau[i][t]; den++; }
+      else if (p === 1 && c === 0) { num += P.tau[i][t - 1]; den++; }
+    }
+    return den ? num / den : NaN;
+  }
+  function hasNever(P) { for (var i = 0; i < P.N; i++) if (!isFinite(P.g[i])) return true; return false; }
+
+  /* ===================== estimators ===================== */
+  function twfe(P) {
+    var Dt = demean(P.D, P.N, P.T), Yt = demean(P.Y, P.N, P.T), num = 0, den = 0;
+    for (var i = 0; i < P.N; i++) for (var t = 0; t < P.T; t++) { num += Dt[i][t] * Yt[i][t]; den += Dt[i][t] * Dt[i][t]; }
+    var beta = num / den;
+    return { beta: beta, se: clusterSE1(Dt, Yt, beta, P.N, P.T), Dt: Dt, denom: den };
+  }
+
+  function did2x2(P, trRows, postCols, ctRows, useCols) {
+    var s = [0, 0, 0, 0], n = [0, 0, 0, 0];
+    for (var i = 0; i < P.N; i++) {
+      var isT = trRows[i], isC = ctRows[i];
+      if (!isT && !isC) continue;
+      for (var t = 0; t < P.T; t++) {
+        if (useCols && !useCols[t]) continue;
+        var k = (isT ? 0 : 2) + (postCols[t] ? 0 : 1);
+        s[k] += P.Y[i][t]; n[k]++;
+      }
+    }
+    if (!n[0] || !n[1] || !n[2] || !n[3]) return NaN;
+    return (s[0] / n[0] - s[1] / n[1]) - (s[2] / n[2] - s[3] / n[3]);
+  }
+
+  function eventStudy(P, lo, hi, ref) {
+    ref = ref === undefined ? -1 : ref;
+    var N = P.N, T = P.T, evs = [], e;
+    for (e = lo; e <= hi; e++) if (e !== ref) evs.push(e);
+    var cols = evs.map(function (ev) {
+      var M = mk(N, T);
+      for (var i = 0; i < N; i++) { if (!isFinite(P.g[i])) continue;
+        for (var t = 0; t < T; t++) if (Math.max(lo, Math.min(hi, t - P.g[i])) === ev) M[i][t] = 1; }
+      var Md = demean(M, N, T), f = new Float64Array(N * T);
+      for (var a = 0; a < N; a++) for (var b = 0; b < T; b++) f[a * T + b] = Md[a][b];
+      return f;
+    });
+    var Yd = demean(P.Y, N, T), y = new Float64Array(N * T);
+    for (var a2 = 0; a2 < N; a2++) for (var b2 = 0; b2 < T; b2++) y[a2 * T + b2] = Yd[a2][b2];
+    var fitres = olsColsFull(cols, y), beta = fitres.beta, coef = {}, se = {};
+    var ses = clusterSEmulti(cols, y, beta, fitres.keep, N, T);
+    evs.forEach(function (ev, j2) { coef[ev] = beta[j2]; se[ev] = NaN; });
+    fitres.keep.forEach(function (j3, pos) { se[evs[j3]] = ses[pos]; });
+    coef[ref] = 0; se[ref] = 0;
+    return { coef: coef, se: se, ref: ref, eventTimes: evs };
+  }
+
+  function csAttGT(P, control) {
+    var out = {}, i;
+    P.gset.forEach(function (g) {
+      if (g - 1 < 0) return;
+      var rg = []; for (i = 0; i < P.N; i++) rg.push(P.g[i] === g);
+      for (var t = 0; t < P.T; t++) {
+        if (t === g - 1) continue;
+        var rc = [];
+        for (i = 0; i < P.N; i++) rc.push(control === "never" ? !isFinite(P.g[i])
+                                          : (P.g[i] > Math.max(t, g - 1) && P.g[i] !== g));
+        var sg = 0, sb = 0, ng = 0, sc = 0, sd = 0, nc = 0;
+        for (i = 0; i < P.N; i++) {
+          if (rg[i]) { sg += P.Y[i][t]; sb += P.Y[i][g - 1]; ng++; }
+          if (rc[i]) { sc += P.Y[i][t]; sd += P.Y[i][g - 1]; nc++; }
+        }
+        if (!ng || !nc) continue;
+        out[g + "|" + t] = (sg / ng - sb / ng) - (sc / nc - sd / nc);
+      }
+    });
+    return out;
+  }
+
+  function csAggregate(P, gt) {
+    var sizes = {}, i;
+    P.gset.forEach(function (g) { var c = 0; for (i = 0; i < P.N; i++) if (P.g[i] === g) c++; sizes[g] = c; });
+    var num = 0, den = 0, dn = {}, dd = {}, gn = {}, gd = {}, pre = [];
+    for (var k in gt) {
+      var p = k.split("|"), g = +p[0], t = +p[1], w = sizes[g], v = gt[k], e = t - g;
+      if (!isFinite(v)) continue;
+      if (t >= g) {
+        num += w * v; den += w;
+        dn[e] = (dn[e] || 0) + w * v; dd[e] = (dd[e] || 0) + w;
+        gn[g] = (gn[g] || 0) + w * v; gd[g] = (gd[g] || 0) + w;
+      } else if (t < g - 1) {
+        pre.push({ g: g, t: t, e: e, v: v });
+        dn[e] = (dn[e] || 0) + w * v; dd[e] = (dd[e] || 0) + w;
+      }
+    }
+    var dyn = {}; for (var e2 in dn) dyn[e2] = dn[e2] / dd[e2];
+    var byG = {}; for (var g2 in gn) byG[g2] = gn[g2] / gd[g2];
+    return { overall: den ? num / den : NaN, dynamic: dyn, byCohort: byG, pretrend: pre };
+  }
+
+  function sunAbraham(P, ref) {
+    ref = ref === undefined ? -1 : ref;
+    var N = P.N, T = P.T, terms = [], labels = [], i;
+    P.gset.forEach(function (g) {
+      for (var e = -(T - 1); e < T; e++) {
+        if (e === ref) continue;
+        var M = mk(N, T), any = 0;
+        for (i = 0; i < N; i++) { if (P.g[i] !== g) continue;
+          for (var t = 0; t < T; t++) if (t - g === e) { M[i][t] = 1; any++; } }
+        if (!any) continue;
+        var Md = demean(M, N, T), f = new Float64Array(N * T);
+        for (var a = 0; a < N; a++) for (var b = 0; b < T; b++) f[a * T + b] = Md[a][b];
+        terms.push(f); labels.push([g, e]);
+      }
+    });
+    if (!terms.length) return { catt: {}, iw: {}, overall: NaN };
+    var Yd = demean(P.Y, N, T), y = new Float64Array(N * T);
+    for (var a2 = 0; a2 < N; a2++) for (var b2 = 0; b2 < T; b2++) y[a2 * T + b2] = Yd[a2][b2];
+    var beta = olsCols(terms, y);
+    var sizes = {};
+    P.gset.forEach(function (g) { var c = 0; for (i = 0; i < N; i++) if (P.g[i] === g) c++; sizes[g] = c; });
+    var n = {}, d = {}, on = 0, od = 0, catt = {};
+    labels.forEach(function (lab, j) {
+      var g = lab[0], e = lab[1], v = beta[j];
+      catt[g + "|" + e] = v;
+      if (!isFinite(v) || e < 0 || g + e >= T) return;
+      n[e] = (n[e] || 0) + sizes[g] * v; d[e] = (d[e] || 0) + sizes[g];
+      on += sizes[g] * v; od += sizes[g];
+    });
+    var iw = {}; for (var e3 in n) iw[e3] = n[e3] / d[e3];
+    return { catt: catt, iw: iw, overall: od ? on / od : NaN };
+  }
+
+  function feOnUntreated(P) {
+    var N = P.N, T = P.T, a = new Float64Array(N), l = new Float64Array(T), i, t;
+    var U = []; for (i = 0; i < N; i++) { var r = []; for (t = 0; t < T; t++) r.push(P.D[i][t] <= 0); U.push(r); }
+    for (var it = 0; it < 4000; it++) {
+      var delta = 0;
+      for (i = 0; i < N; i++) { var s = 0, n = 0;
+        for (t = 0; t < T; t++) if (U[i][t]) { s += P.Y[i][t] - l[t]; n++; }
+        if (n) { var na = s / n; delta = Math.max(delta, Math.abs(na - a[i])); a[i] = na; } }
+      var acc = 0, cnt = 0;
+      for (t = 0; t < T; t++) { var s2 = 0, n2 = 0;
+        for (i = 0; i < N; i++) if (U[i][t]) { s2 += P.Y[i][t] - a[i]; n2++; }
+        if (n2) { var nl = s2 / n2; delta = Math.max(delta, Math.abs(nl - l[t])); l[t] = nl; acc += nl; cnt++; } }
+      if (cnt) { var mn = acc / cnt; for (t = 0; t < T; t++) l[t] -= mn; }
+      if (delta < 1e-14) break;
+    }
+    return { a: a, l: l };
+  }
+
+  function bjs(P) {
+    var f = feOnUntreated(P), num = 0, den = 0, dn = {}, dd = {};
+    for (var i = 0; i < P.N; i++) for (var t = 0; t < P.T; t++) if (P.D[i][t] > 0) {
+      var r = P.Y[i][t] - f.a[i] - f.l[t];
+      num += r; den++;
+      if (isFinite(P.g[i])) { var e = t - P.g[i]; dn[e] = (dn[e] || 0) + r; dd[e] = (dd[e] || 0) + 1; }
+    }
+    var dyn = {}; for (var e2 in dn) dyn[e2] = dn[e2] / dd[e2];
+    return { overall: den ? num / den : NaN, dynamic: dyn };
+  }
+
+  function gardner(P) {
+    var f = feOnUntreated(P), n = P.N * P.T;
+    var resid = new Float64Array(n), d = new Float64Array(n), one = new Float64Array(n).fill(1);
+    for (var i = 0; i < P.N; i++) for (var t = 0; t < P.T; t++) {
+      resid[i * P.T + t] = P.Y[i][t] - f.a[i] - f.l[t];
+      d[i * P.T + t] = P.D[i][t] > 0 ? 1 : 0;
+    }
+    var b = olsCols([one, d], resid);
+    return { overall: b[1] };
+  }
+
+  function etwfe(P) {
+    var N = P.N, T = P.T, terms = [], labels = [], i;
+    P.gset.forEach(function (g) {
+      for (var t = g; t < T; t++) {
+        var M = mk(N, T), any = 0;
+        for (i = 0; i < N; i++) if (P.g[i] === g) { M[i][t] = 1; any++; }
+        if (!any) continue;
+        var Md = demean(M, N, T), f = new Float64Array(N * T);
+        for (var a = 0; a < N; a++) for (var b = 0; b < T; b++) f[a * T + b] = Md[a][b];
+        terms.push(f); labels.push([g, t]);
+      }
+    });
+    if (!terms.length) return { overall: NaN, attgt: {} };
+    var Yd = demean(P.Y, N, T), y = new Float64Array(N * T);
+    for (var a2 = 0; a2 < N; a2++) for (var b2 = 0; b2 < T; b2++) y[a2 * T + b2] = Yd[a2][b2];
+    var beta = olsCols(terms, y), sizes = {}, attgt = {};
+    P.gset.forEach(function (g) { var c = 0; for (i = 0; i < N; i++) if (P.g[i] === g) c++; sizes[g] = c; });
+    var num = 0, den = 0;
+    labels.forEach(function (lab, j) {
+      attgt[lab[0] + "|" + lab[1]] = beta[j];
+      if (isFinite(beta[j])) { num += sizes[lab[0]] * beta[j]; den += sizes[lab[0]]; }
+    });
+    return { overall: den ? num / den : NaN, attgt: attgt };
+  }
+
+  function stacked(P, window) {
+    if (!hasNever(P)) return { overall: NaN, note: "needs never-treated controls" };
+    var never = [], i;
+    for (i = 0; i < P.N; i++) never.push(!isFinite(P.g[i]));
+    var num = 0, den = 0;
+    P.gset.forEach(function (g) {
+      var lo = window == null ? 0 : Math.max(0, g - window);
+      var hi = window == null ? P.T - 1 : Math.min(P.T - 1, g + window);
+      if (lo >= g || hi < g) return;
+      var cols = [], post = [], rg = [], ng = 0;
+      for (var t = 0; t < P.T; t++) { cols.push(t >= lo && t <= hi); post.push(t >= g); }
+      for (i = 0; i < P.N; i++) { rg.push(P.g[i] === g); if (P.g[i] === g) ng++; }
+      var b = did2x2(P, rg, post, never, cols);
+      if (isFinite(b)) { var w = ng * (hi - g + 1); num += w * b; den += w; }
+    });
+    return { overall: den ? num / den : NaN };
+  }
+
+  function didM(P) {
+    var num = 0, den = 0;
+    for (var t = 1; t < P.T; t++) {
+      var In = [], S0 = [], Out = [], S1 = [];
+      for (var i = 0; i < P.N; i++) {
+        var p = P.D[i][t - 1], c = P.D[i][t], dy = P.Y[i][t] - P.Y[i][t - 1];
+        if (p === 0 && c === 1) In.push(dy); else if (p === 0 && c === 0) S0.push(dy);
+        else if (p === 1 && c === 0) Out.push(dy); else if (p === 1 && c === 1) S1.push(dy);
+      }
+      var mean = function (x) { var s = 0; for (var q = 0; q < x.length; q++) s += x[q]; return s / x.length; };
+      if (In.length && S0.length) { num += In.length * (mean(In) - mean(S0)); den += In.length; }
+      if (Out.length && S1.length) { num += Out.length * (mean(S1) - mean(Out)); den += Out.length; }
+    }
+    return { didM: den ? num / den : NaN };
+  }
+
+  function ddd2x2(P) {
+    if (!P.elig) return { ddd: NaN };
+    var g0 = P.gset[0], post = [], i;
+    for (var t = 0; t < P.T; t++) post.push(t >= g0);
+    function sub(flag) {
+      var tr = [], ct = [];
+      for (i = 0; i < P.N; i++) { var inS = P.elig[i] === flag; tr.push(inS && isFinite(P.g[i])); ct.push(inS && !isFinite(P.g[i])); }
+      return did2x2(P, tr, post, ct, null);
+    }
+    var d1 = sub(1), d0 = sub(0);
+    return { ddd: d1 - d0, eligible: d1, ineligible: d0 };
+  }
+
+  function changesInChanges(P) {
+    var g0 = P.gset[0], trPre = [], trPost = [], ctPre = [], ctPost = [];
+    for (var i = 0; i < P.N; i++) {
+      var tr = isFinite(P.g[i]);
+      for (var t = 0; t < P.T; t++) {
+        var arr = tr ? (t < g0 ? trPre : trPost) : (t < g0 ? ctPre : ctPost);
+        arr.push(P.Y[i][t]);
+      }
+    }
+    if (!trPre.length || !trPost.length || !ctPre.length || !ctPost.length) return { att: NaN };
+    var sPre = ctPre.slice().sort(function (a, b) { return a - b; });
+    var sPost = ctPost.slice().sort(function (a, b) { return a - b; });
+    function quantile(sorted, p) {
+      var idx = p * (sorted.length - 1), lo = Math.floor(idx), hi = Math.ceil(idx);
+      return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+    }
+    var m = 0;
+    for (var k = 0; k < trPre.length; k++) {
+      var y = trPre[k], c = 0, l = 0, h = sPre.length;
+      while (l < h) { var mid = (l + h) >> 1; if (sPre[mid] <= y) l = mid + 1; else h = mid; }
+      c = l / sPre.length;
+      m += quantile(sPost, Math.min(Math.max(c, 1e-9), 1 - 1e-9));
+    }
+    m /= trPre.length;
+    var mp = 0; for (var q = 0; q < trPost.length; q++) mp += trPost[q]; mp /= trPost.length;
+    return { att: mp - m, counterfactual: m };
+  }
+
+  /* ---- conditional DiD (Sant'Anna-Zhao) ---- */
+  function drdid2period(dY, d, X, method) {
+    var n = d.length, i, j;
+    var k = X ? X[0].length : 0;
+    var Xd = [];
+    for (i = 0; i < n; i++) {
+      var row = new Float64Array(k + 1); row[0] = 1;
+      for (j = 0; j < k; j++) row[j + 1] = X[i][j];
+      Xd.push(row);
+    }
+    var m = new Float64Array(n);
+    if (method === "reg" || method === "dr") {
+      var cIdx = []; for (i = 0; i < n; i++) if (d[i] === 0) cIdx.push(i);
+      if (cIdx.length > k + 1) {
+        var cols = [];
+        for (j = 0; j <= k; j++) { var col = new Float64Array(cIdx.length);
+          for (i = 0; i < cIdx.length; i++) col[i] = Xd[cIdx[i]][j]; cols.push(col); }
+        var yv = new Float64Array(cIdx.length);
+        for (i = 0; i < cIdx.length; i++) yv[i] = dY[cIdx[i]];
+        var coef = olsCols(cols, yv);
+        for (i = 0; i < n; i++) { var s = 0; for (j = 0; j <= k; j++) if (isFinite(coef[j])) s += coef[j] * Xd[i][j]; m[i] = s; }
+      }
+    }
+    var dbar = 0; for (i = 0; i < n; i++) dbar += d[i]; dbar /= n;
+    if (method === "reg") {
+      var a = 0, b = 0, nt = 0;
+      for (i = 0; i < n; i++) if (d[i] === 1) { a += dY[i]; b += m[i]; nt++; }
+      return nt ? (a - b) / nt : NaN;
+    }
+    var ps = logitIRLS(Xd, d).p;
+    var w1 = new Float64Array(n), w0 = new Float64Array(n), w0s = 0;
+    for (i = 0; i < n; i++) {
+      var p = Math.min(Math.max(ps[i], 1e-6), 1 - 1e-6);
+      w1[i] = d[i] / dbar;
+      w0[i] = (1 - d[i]) * p / (1 - p);
+      w0s += w0[i];
+    }
+    if (w0s <= 0) return NaN;
+    for (i = 0; i < n; i++) w0[i] = w0[i] / (w0s / n);
+    var t1 = 0, t0 = 0;
+    for (i = 0; i < n; i++) {
+      var r = method === "ipw" ? dY[i] : dY[i] - m[i];
+      t1 += w1[i] * r; t0 += w0[i] * r;
+    }
+    return (t1 - t0) / n;
+  }
+
+  function csConditional(P, method, control) {
+    control = control || "never";
+    var out = {}, i;
+    P.gset.forEach(function (g) {
+      if (g - 1 < 0) return;
+      for (var t = 0; t < P.T; t++) {
+        if (t === g - 1) continue;
+        var idx = [], d = [];
+        for (i = 0; i < P.N; i++) {
+          var isG = P.g[i] === g;
+          var isC = control === "never" ? !isFinite(P.g[i]) : (P.g[i] > Math.max(t, g - 1) && P.g[i] !== g);
+          if (isG || isC) { idx.push(i); d.push(isG ? 1 : 0); }
+        }
+        if (!idx.length) continue;
+        var nT = 0, nC = 0;
+        for (i = 0; i < d.length; i++) d[i] === 1 ? nT++ : nC++;
+        if (!nT || !nC) continue;
+        var dY = new Float64Array(idx.length), Xs = P.X ? [] : null;
+        for (i = 0; i < idx.length; i++) {
+          dY[i] = P.Y[idx[i]][t] - P.Y[idx[i]][g - 1];
+          if (Xs) Xs.push(P.X[idx[i]]);
+        }
+        out[g + "|" + t] = drdid2period(dY, Float64Array.from(d), Xs, method);
+      }
+    });
+    return out;
+  }
+
+  /* ===================== diagnostics ===================== */
+  function dcdhWeights(P) {
+    // beta = sum(w * tau/D) with w = Dtilde*D/sum(Dtilde^2). The D factor is
+    // invisible for binary treatment but essential for a continuous dose.
+    var r = twfe(P), w = [], neg = 0, negMass = 0, sum = 0, implied = 0;
+    for (var i = 0; i < P.N; i++) for (var t = 0; t < P.T; t++) if (P.D[i][t] > 0) {
+      var wi = r.Dt[i][t] * P.D[i][t] / r.denom;
+      w.push(wi); sum += wi; implied += wi * (P.tau[i][t] / P.D[i][t]);
+      if (wi < 0) { neg++; negMass += wi; }
+    }
+    return { w: w, sum: sum, nNeg: neg, shareNeg: w.length ? neg / w.length : 0,
+             negMass: negMass, implied: implied, beta: r.beta };
+  }
+
+  function bacon(P) {
+    if (P.design === "switching" || P.design === "dose") return null;
+    var T = P.T, N = P.N, gs = P.gset.slice(), comps = [], i;
+    var never = [], nU = 0;
+    for (i = 0; i < N; i++) { var nv = !isFinite(P.g[i]); never.push(nv); if (nv) nU++; }
+    nU /= N;
+    var nk = {}, Db = {};
+    gs.forEach(function (k) { var c = 0; for (i = 0; i < N; i++) if (P.g[i] === k) c++; nk[k] = c / N; Db[k] = (T - k) / T; });
+    var rowsOf = function (k) { var r = []; for (i = 0; i < N; i++) r.push(P.g[i] === k); return r; };
+    var postOf = function (k) { var p = []; for (var t = 0; t < T; t++) p.push(t >= k); return p; };
+
+    gs.forEach(function (k) {
+      if (nU > 0) {
+        var np = nk[k] + nU, nb = nk[k] / np;
+        comps.push({ kind: "clean", label: "cohort " + k + " vs never treated",
+                     beta: did2x2(P, rowsOf(k), postOf(k), never, null),
+                     raw: np * np * nb * (1 - nb) * Db[k] * (1 - Db[k]), contaminated: false });
+      }
+    });
+    for (var a = 0; a < gs.length; a++) for (var b = a + 1; b < gs.length; b++) {
+      var k = gs[a], l = gs[b], np = nk[k] + nk[l], nb = nk[k] / np;
+      var cA = [], cB = [];
+      for (var t = 0; t < T; t++) { cA.push(t < l); cB.push(t >= k); }
+      comps.push({ kind: "clean", label: "cohort " + k + " vs not-yet-treated " + l,
+                   beta: did2x2(P, rowsOf(k), postOf(k), rowsOf(l), cA),
+                   raw: np * np * nb * (1 - nb) * (Db[k] - Db[l]) * (1 - Db[k]), contaminated: false });
+      comps.push({ kind: "contaminated", label: "cohort " + l + " vs ALREADY-treated " + k,
+                   beta: did2x2(P, rowsOf(l), postOf(l), rowsOf(k), cB),
+                   raw: np * np * nb * (1 - nb) * Db[l] * (Db[k] - Db[l]), contaminated: true });
+    }
+    var tot = 0; comps.forEach(function (c) { tot += c.raw; });
+    var implied = 0, badW = 0, sumW = 0;
+    comps.forEach(function (c) { c.w = c.raw / tot; sumW += c.w; if (isFinite(c.beta)) implied += c.w * c.beta; if (c.contaminated) badW += c.w; });
+    comps.sort(function (x, y) { return y.w - x.w; });
+    return { comps: comps, implied: implied, sumW: sumW, badW: badW };
+  }
+
+  function honestDid(coef, se, restriction, Mgrid) {
+    restriction = restriction || "RM";
+    var keys = Object.keys(coef).map(Number).sort(function (a, b) { return a - b; });
+    var ref = -1;
+    var pre = keys.filter(function (e) { return e < ref; });
+    var post = keys.filter(function (e) { return e >= 0; });
+    if (!post.length) return null;
+    if (!Mgrid) { Mgrid = []; for (var m = 0; m <= 3.0001; m += 0.05) Mgrid.push(+m.toFixed(4)); }
+    var seq = pre.concat([ref]), diffs = [];
+    for (var i = 0; i < seq.length - 1; i++) diffs.push(Math.abs((coef[seq[i + 1]] || 0) - (coef[seq[i]] || 0)));
+    var maxPre = diffs.length ? Math.max.apply(null, diffs) : 0;
+    var slope = pre.length ? (coef[ref] - coef[pre[pre.length - 1]]) : 0;
+    var bounds = {};
+    post.forEach(function (e) {
+      var h = e - ref;
+      bounds[e] = Mgrid.map(function (M) {
+        var bias = restriction === "RM" ? h * M * maxPre : M * h * (h + 1) / 2;
+        var centre = restriction === "RM" ? coef[e] : coef[e] - slope * h;
+        var s = se[e] || 0;
+        return { M: M, lo: centre - bias - CRIT * s, hi: centre + bias + CRIT * s,
+                 idLo: centre - bias, idHi: centre + bias };
+      });
+    });
+    var first = post[0], breakdown = null;
+    for (var j = 0; j < bounds[first].length; j++) {
+      var r = bounds[first][j];
+      if (r.lo <= 0 && 0 <= r.hi) { breakdown = r.M; break; }
+    }
+    return { bounds: bounds, breakdown: breakdown, maxPre: maxPre, post: post, pre: pre,
+             restriction: restriction, grid: Mgrid };
+  }
+
+  function permutationTest(P, fn, nPerm, seed) {
+    nPerm = nPerm || 150;
+    var rnd = mulberry32(seed || 4242), obs = fn(P), nul = [];
+    for (var b = 0; b < nPerm; b++) {
+      var idx = []; for (var i = 0; i < P.N; i++) idx.push(i);
+      for (i = P.N - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)); var t = idx[i]; idx[i] = idx[j]; idx[j] = t; }
+      var gp = new Float64Array(P.N), Dp = mk(P.N, P.T);
+      for (i = 0; i < P.N; i++) { gp[i] = P.g[idx[i]];
+        for (var tt = 0; tt < P.T; tt++) Dp[i][tt] = (isFinite(gp[i]) && tt >= gp[i]) ? 1 : 0; }
+      var gs = []; for (i = 0; i < P.N; i++) if (isFinite(gp[i]) && gs.indexOf(gp[i]) < 0) gs.push(gp[i]);
+      gs.sort(function (x, y) { return x - y; });
+      var v = fn({ Y: P.Y, D: Dp, g: gp, tau: P.tau, Y0: P.Y0, X: P.X, elig: P.elig,
+                   N: P.N, T: P.T, design: P.design, gset: gs, dose: P.dose });
+      if (isFinite(v)) nul.push(v);
+    }
+    var ge = 0; nul.forEach(function (v) { if (Math.abs(v) >= Math.abs(obs)) ge++; });
+    return { observed: obs, p: nul.length ? ge / nul.length : NaN, nul: nul };
+  }
+
+  return {
+    mulberry32: mulberry32, normals: normals, mk: mk, demean: demean, solve: solve,
+    olsCols: olsCols, olsColsFull: olsColsFull, clusterSEmulti: clusterSEmulti,
+    logitIRLS: logitIRLS, makePanel: makePanel,
+    trueATT: trueATT, trueDynamic: trueDynamic, trueSwitchEffect: trueSwitchEffect, hasNever: hasNever,
+    twfe: twfe, did2x2: did2x2, eventStudy: eventStudy, csAttGT: csAttGT, csAggregate: csAggregate,
+    sunAbraham: sunAbraham, bjs: bjs, gardner: gardner, etwfe: etwfe, stacked: stacked,
+    didM: didM, ddd2x2: ddd2x2, changesInChanges: changesInChanges,
+    drdid2period: drdid2period, csConditional: csConditional,
+    dcdhWeights: dcdhWeights, bacon: bacon, honestDid: honestDid, permutationTest: permutationTest,
+    CRIT: CRIT
+  };
+}));
+</script>
+<script>/* didlab — UI layer. Engine lives in didlab.js; this file only orchestrates and draws. */
+(function () {
+  "use strict";
+  var D = DIDLAB;
+  var $ = function (id) { return document.getElementById(id); };
+  var css = function (n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); };
+  var fmt = function (v, d) { return (v === null || v === undefined || !isFinite(v)) ? "—" : v.toFixed(d === undefined ? 2 : d); };
+  var signed = function (v, d) { return (!isFinite(v)) ? "—" : (v >= 0 ? "+" : "") + v.toFixed(d === undefined ? 2 : d); };
+
+  /* ===================== scenarios ===================== */
+  var PRESETS = [
+    { id: "twobytwo", name: "Textbook 2×2",
+      claim: "One adoption date and a clean control group. Every estimator agrees, and TWFE is fine.",
+      o: { design: "twobytwo", N: 400, T: 10, base: 2, slope: 0, spread: 0, noise: 1, trend: 0,
+           neverShare: .5, covSelection: 0, covTrend: 0 } },
+    { id: "homog", name: "Staggered, constant effect",
+      claim: "Negative weights are already present — and TWFE is still exactly right. Heterogeneity, not timing, is what causes bias.",
+      o: { design: "staggered", N: 400, T: 10, base: 2, slope: 0, spread: 0, noise: 1, trend: 0,
+           neverShare: .25, covSelection: 0, covTrend: 0 } },
+    { id: "grow", name: "Effects grow over time",
+      claim: "Identical design, identical weights. Only the effects changed — and TWFE collapses.",
+      o: { design: "staggered", N: 400, T: 10, base: 1, slope: .8, spread: 0, noise: 1, trend: 0,
+           neverShare: .25, covSelection: 0, covTrend: 0 } },
+    { id: "flip", name: "The sign flip",
+      claim: "Every true effect is positive. TWFE reports a negative number.",
+      o: { design: "staggered", N: 400, T: 14, base: .3, slope: 1.2, spread: 0, noise: .6, trend: 0,
+           neverShare: 0, covSelection: 0, covTrend: 0 } },
+    { id: "spread", name: "Late adopters respond less",
+      claim: "Cohort-level heterogeneity with no dynamics at all is still enough to bias TWFE.",
+      o: { design: "staggered", N: 400, T: 10, base: 2.5, slope: 0, spread: 2.2, noise: 1, trend: 0,
+           neverShare: .25, covSelection: 0, covTrend: 0 } },
+    { id: "cov", name: "Trends depend on covariates",
+      claim: "Timing is selected on X, and X shifts the trend. Unconditional estimators fail; doubly robust recovers the truth.",
+      o: { design: "staggered", N: 500, T: 8, base: 2, slope: 0, spread: 0, noise: .4, trend: 0,
+           neverShare: .4, covSelection: 2, covTrend: .5 } },
+    { id: "trend", name: "Parallel trends fails",
+      claim: "The design is fine; the assumption is not. No estimator can save you — but Honest DiD tells you how bad it would have to be.",
+      o: { design: "staggered", N: 400, T: 10, base: 1.2, slope: 0, spread: 0, noise: .8, trend: .3,
+           neverShare: .25, covSelection: 0, covTrend: 0 } },
+    { id: "switch", name: "Treatment switches off",
+      claim: "Treatment turns on and off, so 'event time' is undefined and absorbing-treatment estimators do not apply.",
+      o: { design: "switching", N: 400, T: 10, base: 2, slope: 0, spread: 0, noise: 1, trend: 0,
+           neverShare: 0, covSelection: 0, covTrend: 0 } },
+    { id: "ddd", name: "Triple difference",
+      claim: "Only an eligible subgroup responds, and the control group is contaminated by a shock the DDD differences away.",
+      o: { design: "ddd", N: 600, T: 8, base: 2.3, slope: 0, spread: 0, noise: 1, trend: 0,
+           neverShare: .5, covSelection: 0, covTrend: 0 } }
+  ];
+
+  var S = Object.assign({ seed: 1 }, PRESETS[2].o), CUR = "grow", P = null, R = null;
+
+  function cohortsFor(o) {
+    if (o.design === "twobytwo" || o.design === "ddd")
+      return [{ g: Math.floor(o.T / 2), share: 1 - o.neverShare }, { g: Infinity, share: o.neverShare }];
+    if (o.design === "switching") return [{ g: 0, share: 1 }];
+    var body = 1 - o.neverShare;
+    var gs = [Math.floor(o.T * .25), Math.floor(o.T * .45), Math.floor(o.T * .65)];
+    var out = gs.map(function (g) { return { g: g, share: body / 3 }; });
+    if (o.neverShare > 0) out.push({ g: Infinity, share: o.neverShare });
+    return out;
+  }
+
+  /* ===================== compute ===================== */
+  // Sun-Abraham and ETWFE build a saturated design matrix and are by far the most
+  // expensive estimators here. They are computed once for display but skipped inside
+  // the bootstrap, where CS and BJS already stand in for them (the test suite shows
+  // the three coincide in this setting).
+  function estimatorSet(P, fast) {
+    var hasNever = D.hasNever(P), out = [];
+    var add = function (key, label, value, colour, robust, note) {
+      out.push({ key: key, label: label, value: value, colour: colour, robust: robust, note: note });
+    };
+    add("TWFE", "Two-way fixed effects", D.twfe(P).beta, "--twfe", false, "regression-weighted");
+    if (P.design === "switching") {
+      add("DIDM", "de Chaisemartin–D'Haultfœuille DID_M", D.didM(P).didM, "--cs", true, "for switching treatment");
+      return out;
+    }
+    var gt = D.csAttGT(P, hasNever ? "never" : "notyet");
+    add("CS", "Callaway–Sant'Anna", D.csAggregate(P, gt).overall, "--cs", true,
+        hasNever ? "never-treated controls" : "not-yet-treated controls");
+    if (!fast) add("SA", "Sun–Abraham", D.sunAbraham(P).overall, "--sa", true, "interaction-weighted");
+    add("BJS", "Borusyak–Jaravel–Spiess", D.bjs(P).overall, "--bjs", true, "imputation");
+    if (!fast) {
+      add("GARD", "Gardner two-stage", D.gardner(P).overall, "--bjs", true, "identical to BJS here");
+      add("ETWFE", "Wooldridge ETWFE", D.etwfe(P).overall, "--sa", true, "saturated interactions");
+    }
+    if (hasNever) add("STACK", "Stacked DiD", D.stacked(P).overall, "--cs", true, "clean sub-experiments");
+    if (P.X) {
+      add("DR", "Conditional DiD — doubly robust", D.csAggregate(P, D.csConditional(P, "dr", "never")).overall,
+          "--sa", true, "adjusts for X");
+      add("REG", "Conditional DiD — outcome regression", D.csAggregate(P, D.csConditional(P, "reg", "never")).overall,
+          "--bjs", true, "adjusts for X");
+      add("IPW", "Conditional DiD — inverse propensity", D.csAggregate(P, D.csConditional(P, "ipw", "never")).overall,
+          "--twfe", true, "adjusts for X");
+    }
+    if (P.design === "ddd") add("DDD", "Triple difference", D.ddd2x2(P).ddd, "--cs", true, "nets out the subgroup shock");
+    if (P.design === "twobytwo") add("CIC", "Changes-in-changes", D.changesInChanges(P).att, "--bjs", true, "distributional");
+    return out;
+  }
+
+  /**
+   * Estimators that exist in the library but do not apply to the design on screen,
+   * with the reason. Listing them beats hiding them: which estimator is unavailable,
+   * and why, is most of what you need to know when choosing one.
+   */
+  function unavailable(P) {
+    var out = [];
+    if (P.design !== "switching")
+      out.push(["de Chaisemartin–D'Haultfœuille DID_M", "treatment here is absorbing — it never switches off"]);
+    else
+      out.push(["Callaway–Sant'Anna, Sun–Abraham, BJS, ETWFE, stacked",
+                "treatment switches off, so cohorts and event time do not exist"]);
+    if (!P.X)
+      out.push(["Conditional DiD — outcome regression, IPW, doubly robust",
+                "no covariates in this design; set “Selection on X” above zero"]);
+    if (P.design !== "ddd")
+      out.push(["Triple difference", "no eligibility subgroup in this design"]);
+    if (P.design !== "twobytwo")
+      out.push(["Changes-in-changes", "defined here for a single adoption date"]);
+    if (P.design !== "switching" && !D.hasNever(P))
+      out.push(["Stacked DiD", "no never-treated units to build clean sub-experiments from"]);
+    return out;
+  }
+
+  function truthFor(P) {
+    if (P.design === "switching") return D.trueSwitchEffect(P);
+    if (P.design === "ddd" && P.elig) {
+      var s = 0, n = 0;
+      for (var i = 0; i < P.N; i++) if (P.elig[i] === 1)
+        for (var t = 0; t < P.T; t++) if (P.D[i][t] > 0) { s += P.tau[i][t]; n++; }
+      if (n) return s / n;
+    }
+    return D.trueATT(P);
+  }
+
+  /**
+   * Unit-level bootstrap, run in small asynchronous slices so the page stays
+   * responsive. Point estimates are drawn first and the intervals fill in behind
+   * them; blocking the main thread for a whole bootstrap is what made the previous
+   * version feel frozen.
+   */
+  var bootToken = 0;
+  function runBootstrap(P, B, onProgress, onDone) {
+    var myToken = ++bootToken, rnd = D.mulberry32(9876), acc = {}, b = 0;
+
+    function replicate() {
+      var idx = new Int32Array(P.N), i;
+      for (i = 0; i < P.N; i++) idx[i] = Math.floor(rnd() * P.N);
+      var Pb = { N: P.N, T: P.T, design: P.design, Y: [], D: [], tau: [], Y0: [],
+                 g: new Float64Array(P.N), dose: new Float64Array(P.N),
+                 X: P.X ? [] : null, elig: P.elig ? new Float64Array(P.N) : null };
+      for (i = 0; i < P.N; i++) {
+        var s = idx[i];
+        Pb.Y.push(P.Y[s]); Pb.D.push(P.D[s]); Pb.tau.push(P.tau[s]); Pb.Y0.push(P.Y0[s]);
+        Pb.g[i] = P.g[s]; Pb.dose[i] = P.dose[s];
+        if (P.X) Pb.X.push(P.X[s]);
+        if (P.elig) Pb.elig[i] = P.elig[s];
+      }
+      var gs = [];
+      for (i = 0; i < P.N; i++) if (isFinite(Pb.g[i]) && gs.indexOf(Pb.g[i]) < 0) gs.push(Pb.g[i]);
+      gs.sort(function (x, y) { return x - y; });
+      Pb.gset = gs;
+      try {
+        estimatorSet(Pb, true).forEach(function (e) {
+          if (isFinite(e.value)) (acc[e.key] = acc[e.key] || []).push(e.value);
+        });
+      } catch (err) { /* a resample can drop a cohort entirely; skip it */ }
+    }
+
+    function summarise() {
+      var out = {};
+      Object.keys(acc).forEach(function (k) {
+        var v = acc[k].slice().sort(function (a, b2) { return a - b2; });
+        if (v.length < 8) return;
+        out[k] = { lo: v[Math.floor(.025 * v.length)],
+                   hi: v[Math.min(v.length - 1, Math.floor(.975 * v.length))] };
+      });
+      return out;
+    }
+
+    function chunk() {
+      if (myToken !== bootToken) return;          // a newer run superseded this one
+      var end = Math.min(b + 4, B);
+      for (; b < end; b++) replicate();
+      if (b < B) { onProgress(summarise(), b / B); setTimeout(chunk, 0); }
+      else onDone(summarise());
+    }
+    setTimeout(chunk, 0);
+  }
+
+  function recompute() {
+    var o = Object.assign({}, S);
+    o.cohorts = cohortsFor(o);
+    o.nCov = (o.covSelection > 0 || o.covTrend > 0) ? 2 : 0;
+    P = D.makePanel(o);
+    var lo = -Math.min(5, P.T - 2), hi = Math.min(6, P.T - 2);
+    var hasNever = D.hasNever(P);
+    var es = P.design === "switching" ? null : D.eventStudy(P, lo, hi);
+    R = {
+      est: estimatorSet(P),
+      truth: truthFor(P),
+      wts: D.dcdhWeights(P),
+      bacon: D.bacon(P),
+      es: es,
+      esWindow: [lo, hi],
+      trueDyn: D.trueDynamic(P),
+      csDyn: P.design === "switching" ? {} : D.csAggregate(P, D.csAttGT(P, hasNever ? "never" : "notyet")).dynamic,
+      bjsDyn: P.design === "switching" ? {} : D.bjs(P).dynamic,
+      honest: es ? D.honestDid(es.coef, es.se, "RM") : null,
+      ci: {},
+      ciDone: false,
+      hasNever: hasNever
+    };
+    render();                       // paint point estimates immediately
+    $("ciNote").textContent = "computing intervals…";
+    runBootstrap(P, 60,
+      function (partial) { R.ci = partial; drawEstimates(); },
+      function (final) {
+        R.ci = final; R.ciDone = true;
+        $("ciNote").textContent = "95% CI, unit-level bootstrap, 60 draws";
+        drawEstimates(); renderTables();
+      });
+  }
+
+  /* ===================== plotting helpers ===================== */
+  function fit(cv, hCss) {
+    if (hCss) cv.style.height = hCss + "px";
+    var r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.max(1, Math.round(r.width * dpr));
+    cv.height = Math.max(1, Math.round(r.height * dpr));
+    var c = cv.getContext("2d");
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, r.width, r.height);
+    return { c: c, w: r.width, h: r.height };
+  }
+  function nice(range, want) {
+    if (!(range > 0)) return 1;
+    var raw = range / want, p = Math.pow(10, Math.floor(Math.log10(raw))), n = raw / p;
+    return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * p;
+  }
+  function gridY(c, g, vmin, vmax, Y, fmtv) {
+    var st = nice(vmax - vmin, 4);
+    c.font = "10.5px " + css("--mono");
+    c.textAlign = "right"; c.textBaseline = "middle";
+    for (var v = Math.ceil(vmin / st) * st; v <= vmax; v += st) {
+      var y = Y(v);
+      c.strokeStyle = Math.abs(v) < 1e-9 ? css("--ink-3") : css("--rule");
+      c.lineWidth = 1; c.globalAlpha = Math.abs(v) < 1e-9 ? .75 : .55;
+      c.beginPath(); c.moveTo(g.x0, y); c.lineTo(g.x0 + g.w, y); c.stroke();
+      c.globalAlpha = 1;
+      c.fillStyle = css("--ink-3");
+      c.fillText(fmtv ? fmtv(v) : v.toFixed(Math.max(0, -Math.floor(Math.log10(st)))), g.x0 - 8, y);
+    }
+  }
+  function axisLabel(c, text, x, y, rot) {
+    c.save(); c.translate(x, y); if (rot) c.rotate(rot);
+    c.font = "10px " + css("--mono"); c.fillStyle = css("--ink-3");
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillText(text, 0, 0); c.restore();
+  }
+
+  /* ===================== charts ===================== */
+  function drawAdoption() {
+    var cv = $("cvAdopt"), F = fit(cv, 250), c = F.c, N = P.N, T = P.T;
+    var g = { x0: 40, y0: 10, w: F.w - 52, h: F.h - 40 };
+    var order = [];
+    for (var i = 0; i < N; i++) order.push(i);
+    order.sort(function (a, b) {
+      var ga = isFinite(P.g[a]) ? P.g[a] : 1e9, gb = isFinite(P.g[b]) ? P.g[b] : 1e9;
+      return ga - gb || a - b;
+    });
+    var ch = g.h / N, cw = g.w / T;
+    var cUn = css("--sunk"), cTr = css("--cs"), cDose = css("--bjs"), cElig = css("--sa");
+    for (var r = 0; r < N; r++) {
+      var u = order[r];
+      for (var t = 0; t < T; t++) {
+        var d = P.D[u][t];
+        if (d > 0) {
+          c.globalAlpha = P.design === "dose" ? Math.max(.28, Math.min(1, d)) : 1;
+          c.fillStyle = (P.elig && P.elig[u] === 1) ? cElig : (P.design === "dose" ? cDose : cTr);
+        } else { c.globalAlpha = 1; c.fillStyle = cUn; }
+        c.fillRect(g.x0 + t * cw, g.y0 + r * ch, Math.max(cw - .5, .5), Math.max(ch, .7));
+      }
+    }
+    c.globalAlpha = 1;
+    // cohort boundaries
+    c.strokeStyle = css("--surface"); c.lineWidth = 1.5;
+    var seen = null;
+    for (var q = 0; q < N; q++) {
+      var gv = P.g[order[q]];
+      if (seen !== null && gv !== seen) {
+        c.beginPath(); c.moveTo(g.x0, g.y0 + q * ch); c.lineTo(g.x0 + g.w, g.y0 + q * ch); c.stroke();
+      }
+      seen = gv;
+    }
+    c.font = "10.5px " + css("--mono"); c.fillStyle = css("--ink-3");
+    c.textAlign = "center"; c.textBaseline = "top";
+    var stepT = Math.max(1, Math.round(T / 9));
+    for (var t2 = 0; t2 < T; t2 += stepT) c.fillText(String(t2), g.x0 + (t2 + .5) * cw, g.y0 + g.h + 7);
+    axisLabel(c, "period", g.x0 + g.w / 2, F.h - 8, 0);
+    axisLabel(c, "units, sorted by adoption date", 13, g.y0 + g.h / 2, -Math.PI / 2);
+  }
+
+  function drawEstimates() {
+    var cv = $("cvEst"), rows = R.est.slice();
+    var F = fit(cv, Math.max(180, 34 * rows.length + 56)), c = F.c;
+    var g = { x0: 12, y0: 14, w: F.w - 24, h: F.h - 46 };
+    var vals = [R.truth];
+    rows.forEach(function (e) {
+      vals.push(e.value);
+      var ci = R.ci[e.key]; if (ci) { vals.push(ci.lo); vals.push(ci.hi); }
+    });
+    vals = vals.filter(isFinite);
+    var vmin = Math.min.apply(null, vals), vmax = Math.max.apply(null, vals);
+    var pad = (vmax - vmin) * .18 || 1; vmin -= pad; vmax += pad;
+    var X = function (v) { return g.x0 + (v - vmin) / (vmax - vmin) * g.w; };
+    var rowH = g.h / rows.length;
+
+    // truth band
+    var tx = X(R.truth);
+    c.strokeStyle = css("--ink"); c.lineWidth = 1.5; c.setLineDash([5, 4]);
+    c.beginPath(); c.moveTo(tx, g.y0 - 6); c.lineTo(tx, g.y0 + g.h + 4); c.stroke();
+    c.setLineDash([]);
+    c.font = "600 11px " + css("--sans"); c.fillStyle = css("--ink");
+    c.textAlign = Math.abs(tx - g.x0 - g.w) < 90 ? "right" : "left"; c.textBaseline = "bottom";
+    c.fillText("truth " + fmt(R.truth), tx + (c.textAlign === "left" ? 6 : -6), g.y0 - 6);
+
+    rows.forEach(function (e, i) {
+      var y = g.y0 + (i + .5) * rowH;
+      var ci = R.ci[e.key];
+      var col = css(e.colour);
+      if (ci && isFinite(ci.lo)) {
+        c.strokeStyle = col; c.globalAlpha = .38; c.lineWidth = 5; c.lineCap = "round";
+        c.beginPath(); c.moveTo(X(ci.lo), y); c.lineTo(X(ci.hi), y); c.stroke();
+        c.globalAlpha = 1; c.lineCap = "butt";
+      }
+      if (isFinite(e.value)) {
+        c.beginPath(); c.arc(X(e.value), y, 5.5, 0, 6.283);
+        c.fillStyle = col; c.fill();
+        c.strokeStyle = css("--surface"); c.lineWidth = 2; c.stroke();
+      }
+      c.font = "11.5px " + css("--sans"); c.fillStyle = css("--ink-2");
+      c.textBaseline = "bottom"; c.textAlign = "left";
+      c.fillText(e.label, g.x0, y - 9);
+      c.font = "600 11.5px " + css("--mono");
+      c.fillStyle = isFinite(e.value) && Math.abs(e.value - R.truth) > .1 * Math.max(1, Math.abs(R.truth))
+        ? css("--neg") : css("--ink");
+      c.textAlign = "right";
+      c.fillText(fmt(e.value), g.x0 + g.w, y - 9);
+    });
+    c.strokeStyle = css("--rule"); c.lineWidth = 1;
+    c.beginPath(); c.moveTo(g.x0, g.y0 + g.h + 2); c.lineTo(g.x0 + g.w, g.y0 + g.h + 2); c.stroke();
+    c.font = "10.5px " + css("--mono"); c.fillStyle = css("--ink-3");
+    c.textAlign = "center"; c.textBaseline = "top";
+    var st = nice(vmax - vmin, 5);
+    for (var v = Math.ceil(vmin / st) * st; v <= vmax; v += st)
+      c.fillText(v.toFixed(Math.max(0, -Math.floor(Math.log10(st)))), X(v), g.y0 + g.h + 8);
+  }
+
+  function drawEvent() {
+    var cv = $("cvEvent"), F = fit(cv, 300), c = F.c;
+    if (P.design === "switching") {
+      c.fillStyle = css("--ink-3"); c.font = "15px " + css("--serif");
+      c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText("Event time is undefined when treatment switches on and off.", F.w / 2, F.h / 2 - 10);
+      c.font = "13px " + css("--serif");
+      c.fillText("Use DID_M, which compares units at the moment they switch.", F.w / 2, F.h / 2 + 14);
+      return;
+    }
+    var lo = R.esWindow[0], hi = R.esWindow[1];
+    var series = [
+      { k: "truth", label: "true effect", col: css("--ink"), dash: [], data: R.trueDyn, w: 2.5 },
+      { k: "twfe", label: "TWFE", col: css("--twfe"), dash: [], data: R.es.coef, w: 2 },
+      { k: "cs", label: "Callaway–Sant'Anna", col: css("--cs"), dash: [5, 3], data: R.csDyn, w: 2 },
+      { k: "bjs", label: "BJS", col: css("--bjs"), dash: [2, 3], data: R.bjsDyn, w: 2 }
+    ];
+    var vals = [0];
+    series.forEach(function (s) {
+      for (var e = lo; e <= hi; e++) { var v = s.data[e]; if (v !== undefined && isFinite(v)) vals.push(v); }
+    });
+    var vmin = Math.min.apply(null, vals), vmax = Math.max.apply(null, vals);
+    var pad = (vmax - vmin) * .16 || 1; vmin -= pad; vmax += pad;
+    var g = { x0: 48, y0: 12, w: F.w - 62, h: F.h - 52 };
+    var X = function (e) { return g.x0 + (e - lo) / (hi - lo) * g.w; };
+    var Y = function (v) { return g.y0 + g.h - (v - vmin) / (vmax - vmin) * g.h; };
+    gridY(c, g, vmin, vmax, Y);
+
+    // treatment onset
+    c.strokeStyle = css("--ink-3"); c.setLineDash([3, 3]); c.lineWidth = 1; c.globalAlpha = .8;
+    c.beginPath(); c.moveTo(X(-0.5), g.y0); c.lineTo(X(-0.5), g.y0 + g.h); c.stroke();
+    c.setLineDash([]); c.globalAlpha = 1;
+    c.font = "10px " + css("--mono"); c.fillStyle = css("--ink-3");
+    c.textAlign = "center"; c.textBaseline = "top";
+    c.fillText("treatment", X(-0.5), g.y0 + 1);
+
+    c.font = "10.5px " + css("--mono"); c.fillStyle = css("--ink-3");
+    c.textAlign = "center"; c.textBaseline = "top";
+    for (var e2 = lo; e2 <= hi; e2++) c.fillText((e2 > 0 ? "+" : "") + e2, X(e2), g.y0 + g.h + 8);
+    axisLabel(c, "periods since treatment", g.x0 + g.w / 2, F.h - 8, 0);
+
+    series.forEach(function (s) {
+      c.strokeStyle = s.col; c.lineWidth = s.w; c.setLineDash(s.dash);
+      c.beginPath(); var started = false, lastX = null, lastY = null;
+      for (var e = lo; e <= hi; e++) {
+        var v = s.data[e];
+        if (v === undefined || !isFinite(v)) { started = false; continue; }
+        var x = X(e), y = Y(v);
+        if (!started) { c.moveTo(x, y); started = true; } else c.lineTo(x, y);
+        lastX = x; lastY = y;
+      }
+      c.stroke(); c.setLineDash([]);
+      for (var e3 = lo; e3 <= hi; e3++) {
+        var v3 = s.data[e3];
+        if (v3 === undefined || !isFinite(v3)) continue;
+        c.beginPath(); c.arc(X(e3), Y(v3), 2.6, 0, 6.283); c.fillStyle = s.col; c.fill();
+      }
+      if (lastX !== null && lastX < g.x0 + g.w - 4) {
+        c.font = "600 10.5px " + css("--sans"); c.fillStyle = s.col;
+        c.textAlign = "left"; c.textBaseline = "middle";
+      }
+    });
+  }
+
+  function drawWeights() {
+    var cv = $("cvWts"), F = fit(cv, 200), c = F.c, w = R.wts.w;
+    if (!w.length) return;
+    var span = Math.max.apply(null, w.map(Math.abs)) * 1.06 || 1;
+    var lo = -span, hi = span, nb = 45, bins = new Array(nb).fill(0);
+    w.forEach(function (v) { bins[Math.min(nb - 1, Math.max(0, Math.floor((v - lo) / (hi - lo) * nb)))]++; });
+    var mx = Math.max.apply(null, bins);
+    var g = { x0: 10, y0: 12, w: F.w - 20, h: F.h - 44 };
+    var bw = g.w / nb;
+    for (var k = 0; k < nb; k++) {
+      if (!bins[k]) continue;
+      var centre = lo + (k + .5) / nb * (hi - lo), h = bins[k] / mx * g.h;
+      c.fillStyle = centre < 0 ? css("--neg") : css("--pos");
+      c.fillRect(g.x0 + k * bw, g.y0 + g.h - h, Math.max(bw - 1.5, 1), h);
+    }
+    var zx = g.x0 + (0 - lo) / (hi - lo) * g.w;
+    c.strokeStyle = css("--ink"); c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(zx, g.y0 - 4); c.lineTo(zx, g.y0 + g.h); c.stroke();
+    c.font = "10.5px " + css("--mono"); c.fillStyle = css("--ink-3");
+    c.textAlign = "center"; c.textBaseline = "top";
+    c.fillText("0", zx, g.y0 + g.h + 7);
+    c.textAlign = "left"; c.fillStyle = css("--neg");
+    c.fillText("← subtracted", g.x0 + 2, g.y0 + g.h + 7);
+    c.textAlign = "right"; c.fillStyle = css("--pos");
+    c.fillText("added →", g.x0 + g.w - 2, g.y0 + g.h + 7);
+    axisLabel(c, "implicit weight on each treated cell", g.x0 + g.w / 2, F.h - 7, 0);
+  }
+
+  function drawBacon() {
+    var cv = $("cvBacon"), F = fit(cv, 240), c = F.c;
+    if (!R.bacon) {
+      c.fillStyle = css("--ink-3"); c.font = "14px " + css("--serif");
+      c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText("The decomposition assumes treatment is absorbing.", F.w / 2, F.h / 2);
+      return;
+    }
+    var comps = R.bacon.comps.filter(function (x) { return isFinite(x.beta) && isFinite(x.w); });
+    if (!comps.length) return;
+    var bs = comps.map(function (x) { return x.beta; }).concat([R.truth, R.wts.beta]);
+    var vmin = Math.min.apply(null, bs), vmax = Math.max.apply(null, bs);
+    var pad = (vmax - vmin) * .18 || 1; vmin -= pad; vmax += pad;
+    var wmax = Math.max.apply(null, comps.map(function (x) { return x.w; })) * 1.12;
+    var g = { x0: 50, y0: 12, w: F.w - 64, h: F.h - 48 };
+    var X = function (v) { return g.x0 + Math.max(0, v) / wmax * g.w; };
+    var Y = function (v) { return g.y0 + g.h - (v - vmin) / (vmax - vmin) * g.h; };
+    gridY(c, g, vmin, vmax, Y);
+
+    [[R.truth, css("--ink"), "truth"], [R.wts.beta, css("--twfe"), "TWFE"]].forEach(function (ln) {
+      c.strokeStyle = ln[1]; c.lineWidth = 1.5; c.setLineDash([5, 4]);
+      c.beginPath(); c.moveTo(g.x0, Y(ln[0])); c.lineTo(g.x0 + g.w, Y(ln[0])); c.stroke();
+      c.setLineDash([]);
+      c.font = "600 10px " + css("--sans"); c.fillStyle = ln[1];
+      c.textAlign = "right"; c.textBaseline = "bottom";
+      c.fillText(ln[2], g.x0 + g.w, Y(ln[0]) - 3);
+    });
+    comps.forEach(function (x) {
+      var r = 4 + 9 * Math.sqrt(Math.max(x.w, 0) / wmax);
+      c.beginPath(); c.arc(X(x.w), Y(x.beta), r, 0, 6.283);
+      c.fillStyle = x.contaminated ? css("--neg") : css("--cs");
+      c.globalAlpha = .82; c.fill(); c.globalAlpha = 1;
+      c.strokeStyle = css("--surface"); c.lineWidth = 1.5; c.stroke();
+    });
+    c.font = "10.5px " + css("--mono"); c.fillStyle = css("--ink-3");
+    c.textAlign = "center"; c.textBaseline = "top";
+    var st = nice(wmax, 4);
+    for (var v = 0; v <= wmax; v += st) c.fillText(v.toFixed(2), X(v), g.y0 + g.h + 7);
+    axisLabel(c, "weight in the TWFE estimate", g.x0 + g.w / 2, F.h - 7, 0);
+    axisLabel(c, "2×2 estimate", 13, g.y0 + g.h / 2, -Math.PI / 2);
+  }
+
+  function drawHonest() {
+    var cv = $("cvHonest"), F = fit(cv, 240), c = F.c;
+    if (!R.honest || !R.honest.post.length) {
+      c.fillStyle = css("--ink-3"); c.font = "14px " + css("--serif");
+      c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText("Not available for this design.", F.w / 2, F.h / 2);
+      return;
+    }
+    var H = R.honest, e0 = H.post[0], rows = H.bounds[e0];
+    var Mmax = rows[rows.length - 1].M;
+    var vals = [];
+    rows.forEach(function (r) { if (isFinite(r.lo)) vals.push(r.lo); if (isFinite(r.hi)) vals.push(r.hi); });
+    vals.push(0);
+    var vmin = Math.min.apply(null, vals), vmax = Math.max.apply(null, vals);
+    var pad = (vmax - vmin) * .12 || 1; vmin -= pad; vmax += pad;
+    var g = { x0: 48, y0: 12, w: F.w - 62, h: F.h - 48 };
+    var X = function (m) { return g.x0 + m / Mmax * g.w; };
+    var Y = function (v) { return g.y0 + g.h - (v - vmin) / (vmax - vmin) * g.h; };
+    gridY(c, g, vmin, vmax, Y);
+
+    c.beginPath();
+    rows.forEach(function (r, i) { var x = X(r.M), y = Y(r.hi); i ? c.lineTo(x, y) : c.moveTo(x, y); });
+    for (var i = rows.length - 1; i >= 0; i--) c.lineTo(X(rows[i].M), Y(rows[i].lo));
+    c.closePath();
+    c.fillStyle = css("--cs"); c.globalAlpha = .18; c.fill(); c.globalAlpha = 1;
+    c.strokeStyle = css("--cs"); c.lineWidth = 1.6;
+    c.beginPath();
+    rows.forEach(function (r, i) { var x = X(r.M), y = Y(r.hi); i ? c.lineTo(x, y) : c.moveTo(x, y); });
+    c.stroke();
+    c.beginPath();
+    rows.forEach(function (r, i) { var x = X(r.M), y = Y(r.lo); i ? c.lineTo(x, y) : c.moveTo(x, y); });
+    c.stroke();
+
+    if (H.breakdown !== null) {
+      var bx = X(H.breakdown);
+      c.strokeStyle = css("--neg"); c.lineWidth = 1.6; c.setLineDash([4, 3]);
+      c.beginPath(); c.moveTo(bx, g.y0); c.lineTo(bx, g.y0 + g.h); c.stroke(); c.setLineDash([]);
+      c.font = "600 10.5px " + css("--sans"); c.fillStyle = css("--neg");
+      c.textAlign = bx > g.x0 + g.w * .7 ? "right" : "left"; c.textBaseline = "top";
+      c.fillText("breaks at M̄ = " + H.breakdown.toFixed(2), bx + (c.textAlign === "left" ? 5 : -5), g.y0 + 2);
+    }
+    c.font = "10.5px " + css("--mono"); c.fillStyle = css("--ink-3");
+    c.textAlign = "center"; c.textBaseline = "top";
+    var st = nice(Mmax, 5);
+    for (var m = 0; m <= Mmax + 1e-9; m += st) c.fillText(m.toFixed(1), X(m), g.y0 + g.h + 7);
+    axisLabel(c, "M̄  —  allowed violation, relative to the largest pre-trend wobble", g.x0 + g.w / 2, F.h - 7, 0);
+    axisLabel(c, "effect at e = 0", 13, g.y0 + g.h / 2, -Math.PI / 2);
+  }
+
+  /* ===================== narrative ===================== */
+  function verdict() {
+    var twfe = R.est[0].value, truth = R.truth;
+    var err = twfe - truth, pct = Math.abs(truth) > 1e-6 ? Math.abs(err / truth) * 100 : NaN;
+    var bad = Math.abs(err) > 0.1 * Math.max(1, Math.abs(truth));
+    var el = $("verdict"), n = function (v, cls) {
+      return '<span class="num' + (cls ? " " + cls : "") + '">' + v + "</span>";
+    };
+    var parts = [];
+    parts.push("The average effect on the treated is " + n(fmt(truth)) + ". Two-way fixed effects reports " +
+               n(fmt(twfe), bad ? "bad" : "good") + ".");
+    if (P.design === "switching") {
+      parts.push("Because treatment switches off again, every absorbing-treatment estimator is inapplicable here — " +
+                 "there is no such thing as a cohort. DID_M compares units at the moment they switch, and returns " +
+                 n(fmt(R.est[1] ? R.est[1].value : NaN)) + ".");
+    } else if (S.covSelection > 0 && S.covTrend > 0) {
+      var dr = R.est.filter(function (e) { return e.key === "DR"; })[0];
+      var cs = R.est.filter(function (e) { return e.key === "CS"; })[0];
+      parts.push("Adoption timing here is selected on a covariate that also shifts the untreated trend, so parallel " +
+                 "trends holds only <b>conditional on X</b>. That breaks the unconditional estimators too — " +
+                 "Callaway–Sant'Anna gives " + n(fmt(cs ? cs.value : NaN), "bad") + ". Adjusting for X, the doubly " +
+                 "robust estimator returns " + n(fmt(dr ? dr.value : NaN), "good") + ".");
+    } else if (S.trend > 0) {
+      parts.push("Parallel trends is violated by construction: treated units are on a differential trend of " +
+                 n(S.trend.toFixed(2)) + " per period. No estimator can undo that — they are all biased. " +
+                 "The honest question is how large a violation would have to be to overturn the finding, which is " +
+                 "what step 6 answers.");
+    } else if (bad && R.bacon) {
+      parts.push("The gap is " + n(signed(err), "bad") + (isFinite(pct) ? " (" + pct.toFixed(0) + "% off)" : "") +
+                 ". It comes from the weighting: " + n((R.bacon.badW * 100).toFixed(0) + "%") +
+                 " of the TWFE estimate rests on comparisons that use <b>already-treated</b> units as controls, and " +
+                 n((R.wts.shareNeg * 100).toFixed(0) + "%") + " of treated cells enter with a negative weight. " +
+                 "The heterogeneity-robust estimators avoid those comparisons and land on the truth.");
+    } else if (bad) {
+      parts.push("The gap is " + n(signed(err), "bad") + ".");
+    } else {
+      parts.push("They agree, because " + (S.slope === 0 && S.spread === 0
+        ? "the treatment effect is the same for every unit in every period — the one case where TWFE's awkward weighting is harmless."
+        : "this design gives TWFE no contaminated comparisons to make."));
+    }
+    el.className = "verdict " + (bad ? "bad" : "good");
+    $("verdictText").innerHTML = parts.join(" ");
+  }
+
+  function renderTables() {
+    var rows = "";
+    rows += '<tr class="truth"><td>True ATT — known by construction</td><td>' + fmt(R.truth, 3) +
+            "</td><td>—</td><td>—</td><td>—</td></tr>";
+    R.est.forEach(function (e) {
+      var ci = R.ci[e.key] || {}, bias = e.value - R.truth;
+      var ok = isFinite(bias) && Math.abs(bias) <= 0.1 * Math.max(1, Math.abs(R.truth));
+      rows += '<tr><td><span class="name"><span class="dot" style="background:var(' + e.colour + ')"></span>' +
+              e.label + '</span></td><td>' + fmt(e.value, 3) + "</td>" +
+              "<td>[" + fmt(ci.lo) + ", " + fmt(ci.hi) + "]</td>" +
+              '<td class="' + (ok ? "bias-ok" : "bias-bad") + '">' + signed(bias, 3) + "</td>" +
+              '<td><span class="tag ' + (ok ? "ok" : "bad") + '">' + (ok ? "on target" : "off") + "</span></td></tr>";
+    });
+    unavailable(P).forEach(function (u) {
+      rows += '<tr class="muted"><td>' + u[0] + "</td><td>—</td><td>—</td><td>—</td>" +
+              '<td><span class="tag na" title="' + u[1] + '">n/a</span></td></tr>' +
+              '<tr class="muted"><td colspan="5" style="padding-top:0;border-bottom:1px solid var(--rule);' +
+              'font-size:11.5px;color:var(--ink-3)">↳ ' + u[1] + "</td></tr>";
+    });
+    $("estRows").innerHTML = rows;
+
+    // step 5: the conditional family, with its own comparison
+    var hasX = !!P.X;
+    $("condPrompt").classList.toggle("hidden", hasX);
+    $("condLive").classList.toggle("hidden", !hasX);
+    if (hasX) {
+      var why = {
+        REG: "the outcome model is correctly specified",
+        IPW: "the propensity score is correctly specified",
+        DR: "<b>either</b> model is correct — hence “doubly robust”"
+      };
+      var cr = "";
+      var uncond = R.est.filter(function (e) { return e.key === "CS"; })[0];
+      if (uncond) {
+        cr += '<tr class="muted"><td>None — unconditional Callaway–Sant\'Anna</td><td>' +
+              fmt(uncond.value, 3) + "</td><td>" + signed(uncond.value - R.truth, 3) +
+              "</td><td>trends are parallel without conditioning</td></tr>";
+      }
+      ["REG", "IPW", "DR"].forEach(function (k) {
+        var e = R.est.filter(function (x) { return x.key === k; })[0];
+        if (!e) return;
+        var bias = e.value - R.truth;
+        var ok = Math.abs(bias) <= 0.1 * Math.max(1, Math.abs(R.truth));
+        cr += "<tr" + (k === "DR" ? ' class="truth"' : "") + '><td><span class="name">' +
+              '<span class="dot" style="background:var(' + e.colour + ')"></span>' +
+              e.label.replace("Conditional DiD — ", "") + "</span></td><td>" + fmt(e.value, 3) +
+              '</td><td class="' + (ok ? "bias-ok" : "bias-bad") + '">' + signed(bias, 3) +
+              "</td><td>" + why[k] + "</td></tr>";
+      });
+      $("condRows").innerHTML = cr;
+      $("condNote").textContent = "true ATT " + fmt(R.truth, 3) +
+        " · selection on X " + S.covSelection.toFixed(2) + " · X-driven trend " + S.covTrend.toFixed(2);
+    }
+
+    var br = "";
+    if (R.bacon) {
+      R.bacon.comps.slice(0, 8).forEach(function (x) {
+        br += "<tr" + (x.contaminated ? ' class="muted"' : "") + "><td>" + x.label +
+              (x.contaminated ? ' <span class="tag bad">contaminated</span>' : "") +
+              "</td><td>" + fmt(x.w, 3) + "</td><td>" + fmt(x.beta, 3) + "</td></tr>";
+      });
+      br += '<tr class="truth"><td>Total weight on already-treated controls</td><td>' +
+            fmt(R.bacon.badW, 3) + "</td><td>—</td></tr>";
+    } else {
+      br = '<tr><td colspan="3">Not defined — the decomposition assumes absorbing treatment.</td></tr>';
+    }
+    $("baconRows").innerHTML = br;
+
+    var ver = [
+      { k: "Implicit weights sum to", v: R.wts.sum.toFixed(12), ok: Math.abs(R.wts.sum - 1) < 1e-9 },
+      { k: "Treated cells weighted negatively", v: (R.wts.shareNeg * 100).toFixed(1) + "%", ok: null },
+      { k: "Negative weight mass", v: R.wts.negMass.toFixed(4), ok: null }
+    ];
+    if (R.bacon) ver.splice(1, 0, {
+      k: "Bacon Σw·β minus TWFE", v: (R.bacon.implied - R.wts.beta).toExponential(1),
+      ok: Math.abs(R.bacon.implied - R.wts.beta) < 1e-8
+    });
+    $("verify").innerHTML = ver.map(function (x) {
+      return '<div class="vcell"><span class="k">' + x.k + '</span><span class="v' +
+             (x.ok === true ? " ok" : "") + '">' + x.v + (x.ok === true ? " ✓" : "") + "</span></div>";
+    }).join("");
+
+    $("noteAdopt").textContent = P.N + " units × " + P.T + " periods · " +
+      (R.hasNever ? P.gset.length + " cohorts + never-treated" : P.gset.length + " cohorts, no never-treated");
+    $("noteWts").textContent = R.wts.nNeg + " of " + R.wts.w.length + " treated cells enter negatively";
+    var H = R.honest;
+    $("noteHonest").textContent = H ? (H.breakdown === null
+      ? "robust across the whole range tested"
+      : "conclusion breaks at M̄ = " + H.breakdown.toFixed(2)) : "";
+  }
+
+  function renderLegends() {
+    $("legEvent").innerHTML = [["--ink", "true effect"], ["--twfe", "TWFE event study"],
+      ["--cs", "Callaway–Sant'Anna"], ["--bjs", "BJS imputation"]]
+      .map(function (x) { return '<span class="item"><span class="ln" style="border-color:var(' + x[0] + ')"></span>' + x[1] + "</span>"; }).join("");
+    $("legBacon").innerHTML = [["--cs", "clean comparison"], ["--neg", "uses already-treated as controls"]]
+      .map(function (x) { return '<span class="item"><span class="dot" style="background:var(' + x[0] + ')"></span>' + x[1] + "</span>"; }).join("");
+    $("legAdopt").innerHTML = [["--sunk", "untreated"],
+      [P.elig ? "--sa" : (P.design === "dose" ? "--bjs" : "--cs"), P.elig ? "treated & eligible" : "treated"]]
+      .concat(P.elig ? [["--cs", "treated, not eligible"]] : [])
+      .map(function (x) { return '<span class="item"><span class="dot" style="background:var(' + x[0] + ')"></span>' + x[1] + "</span>"; }).join("");
+  }
+
+  function render() {
+    verdict(); renderTables(); renderLegends();
+    drawAdoption(); drawEstimates(); drawEvent(); drawWeights(); drawBacon(); drawHonest();
+  }
+
+  /* ===================== controls ===================== */
+  var CTL = [
+    { k: "design", label: "Design", type: "select", opts: [
+      ["twobytwo", "Canonical 2×2"], ["staggered", "Staggered adoption"],
+      ["switching", "Switches on and off"], ["dose", "Continuous dose"], ["ddd", "Triple difference"]] },
+    { k: "slope", label: "Effect growth / period", min: -1, max: 2, step: .1 },
+    { k: "spread", label: "Spread across cohorts", min: 0, max: 3, step: .1 },
+    { k: "neverShare", label: "Never-treated share", min: 0, max: .6, step: .05 },
+    { k: "noise", label: "Noise σ", min: 0, max: 3, step: .1 },
+    { k: "trend", label: "Differential trend", min: 0, max: .6, step: .05 },
+    { k: "covSelection", label: "Selection on X", min: 0, max: 3, step: .25 },
+    { k: "covTrend", label: "X shifts the trend", min: 0, max: 1, step: .1 },
+    { k: "T", label: "Periods", min: 6, max: 16, step: 1 },
+    { k: "N", label: "Units", min: 100, max: 700, step: 50 }
+  ];
+
+  function buildUI() {
+    $("chips").innerHTML = PRESETS.map(function (p) {
+      return '<button class="chip" data-p="' + p.id + '" aria-pressed="' + (p.id === CUR) + '">' + p.name + "</button>";
+    }).join("");
+    $("controls").innerHTML = CTL.map(function (c) {
+      if (c.type === "select") {
+        return '<div class="field"><label for="c_' + c.k + '">' + c.label + "</label>" +
+          '<select id="c_' + c.k + '">' + c.opts.map(function (o) {
+            return '<option value="' + o[0] + '">' + o[1] + "</option>"; }).join("") + "</select></div>";
+      }
+      return '<div class="field"><label for="c_' + c.k + '">' + c.label + ' <b id="v_' + c.k + '"></b></label>' +
+        '<input type="range" id="c_' + c.k + '" min="' + c.min + '" max="' + c.max + '" step="' + c.step + '"></div>';
+    }).join("");
+    CTL.forEach(function (c) {
+      var el = $("c_" + c.k);
+      el.addEventListener("input", function () {
+        S[c.k] = c.type === "select" ? this.value : +this.value;
+        if (c.type !== "select") $("v_" + c.k).textContent = (+this.value).toFixed(c.step < 1 ? 2 : 0);
+        schedule();
+      });
+    });
+    $("chips").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-p]"); if (!b) return;
+      var p = PRESETS.filter(function (x) { return x.id === b.dataset.p; })[0];
+      CUR = p.id; S = Object.assign({ seed: S.seed }, p.o);
+      Array.prototype.forEach.call(this.querySelectorAll("button"), function (x) {
+        x.setAttribute("aria-pressed", String(x === b));
+      });
+      $("claim").textContent = p.claim;
+      syncControls(); schedule();
+    });
+    $("resample").addEventListener("click", function () { S.seed = (S.seed + 1) | 0; schedule(); });
+    $("enableCov").addEventListener("click", function () {
+      S.covSelection = 2; S.covTrend = 0.5;
+      if (S.design === "switching" || S.design === "dose") S.design = "staggered";
+      syncControls(); schedule();
+      setTimeout(function () { $("condStep").scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+    });
+  }
+
+  function syncControls() {
+    CTL.forEach(function (c) {
+      var el = $("c_" + c.k); if (!el) return;
+      el.value = S[c.k];
+      if (c.type !== "select") $("v_" + c.k).textContent = (+S[c.k]).toFixed(c.step < 1 ? 2 : 0);
+    });
+  }
+
+  var pending = null;
+  function schedule() {
+    if (pending) clearTimeout(pending);
+    document.body.style.cursor = "progress";
+    pending = setTimeout(function () {
+      recompute();
+      document.body.style.cursor = "";
+      pending = null;
+    }, 30);
+  }
+
+  var rt;
+  window.addEventListener("resize", function () {
+    clearTimeout(rt);
+    rt = setTimeout(function () { if (R) render(); }, 120);
+  });
+  function themeRedraw() { if (R) render(); }
+  if (window.matchMedia) {
+    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+    (mq.addEventListener ? mq.addEventListener.bind(mq, "change") : mq.addListener.bind(mq))(themeRedraw);
+  }
+  new MutationObserver(themeRedraw).observe(document.documentElement,
+    { attributes: true, attributeFilter: ["data-theme"] });
+
+  buildUI();
+  syncControls();
+  $("claim").textContent = PRESETS.filter(function (p) { return p.id === CUR; })[0].claim;
+  recompute();
+})();
+</script>

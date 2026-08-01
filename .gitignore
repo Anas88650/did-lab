@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+tests/panels.json
+tests/test_output.txt
+.DS_Store
+.venv/

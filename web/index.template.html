@@ -1,0 +1,162 @@
+<title>The DiD Laboratory — when difference-in-differences breaks, and what to use instead</title>
+
+<style>/*<<STYLES>>*/</style>
+
+<div class="rail">
+  <div class="rail-inner">
+    <span class="label">Scenario</span>
+    <div class="chips" id="chips"></div>
+    <button class="btn ghost" id="resample" title="Draw a new sample from the same design">New sample ↻</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="mast">
+    <span class="kicker">Interactive · every number recomputed live in your browser</span>
+    <h1>The DiD Laboratory</h1>
+    <p class="lede">Difference-in-differences is the workhorse of applied economics, and for twenty years it was run in a way we now know is wrong whenever treatment arrives at different times and effects differ across units. This page lets you build such a design, set the true effects yourself, and watch eleven estimators get scored against a truth that is <em>known</em> rather than assumed.</p>
+  </header>
+
+  <p class="hint" style="padding:14px 0 0" id="claim"></p>
+
+  <div class="verdict" id="verdict" style="margin-top:16px">
+    <div class="vk">What is happening here</div>
+    <p id="verdictText"></p>
+  </div>
+
+  <section class="card">
+    <header><h3>Build your own design</h3><span class="note">everything below updates as you move these</span></header>
+    <div class="pad"><div class="controls" id="controls"></div></div>
+  </section>
+
+  <!-- ===================== 1 ===================== -->
+  <section class="step">
+    <h2><span class="n">1</span> What the data look like</h2>
+    <p class="why">Each row is a unit, each column a period, and shading marks treatment. Units are sorted by when they were first treated, so the staircase you see <em>is</em> the identification problem: with a staggered rollout there is no single "before" and "after", and the regression has to decide for itself which comparisons to make.</p>
+    <div class="card">
+      <header><h3>Treatment adoption</h3><span class="note" id="noteAdopt"></span></header>
+      <div class="pad" style="padding-bottom:4px"><canvas id="cvAdopt"></canvas></div>
+      <div class="legend" id="legAdopt"></div>
+    </div>
+  </section>
+
+  <!-- ===================== 2 ===================== -->
+  <section class="step">
+    <h2><span class="n">2</span> What each estimator says</h2>
+    <p class="why">The dashed line is the true average effect on the treated — available only because this is a simulation. Dots are point estimates, bars are 95% intervals from a unit-level bootstrap. Anything far from the dashed line is an estimator that would have misled you on this design.</p>
+    <div class="card">
+      <header><h3>Estimates against the truth</h3><span class="note" id="ciNote">computing intervals…</span></header>
+      <div class="pad"><canvas id="cvEst"></canvas></div>
+      <div class="pad" style="padding-top:0"><div class="tablewrap"><table>
+        <thead><tr><th>Estimator</th><th>Estimate</th><th>95% CI</th><th>Bias</th><th></th></tr></thead>
+        <tbody id="estRows"></tbody>
+      </table></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== 3 ===================== -->
+  <section class="step">
+    <h2><span class="n">3</span> Why two-way fixed effects goes wrong</h2>
+    <p class="why">TWFE does not estimate the average effect. It estimates a <b>weighted</b> average, <code>β = Σ w·τ</code>, where the weights are whatever falls out of residualising treatment on unit and time effects. Those weights always sum to one, which is why TWFE is exactly right when every effect is identical. But some are <b>negative</b> — and negative weights come from the <em>timing design</em>, not from heterogeneity. Set the effects to be constant and you will still see negative weights; they simply stop mattering.</p>
+    <div class="grid2">
+      <div class="card">
+        <header><h3>The implicit weights</h3><span class="note" id="noteWts"></span></header>
+        <div class="pad" style="padding-bottom:4px"><canvas id="cvWts"></canvas></div>
+      </div>
+      <div class="card">
+        <header><h3>Goodman-Bacon decomposition</h3><span class="note">every 2×2 comparison TWFE is averaging</span></header>
+        <div class="pad" style="padding-bottom:4px"><canvas id="cvBacon"></canvas></div>
+        <div class="legend" id="legBacon"></div>
+      </div>
+    </div>
+    <p class="why" style="margin-top:14px">Each bubble is one 2×2 comparison, placed by how much weight it carries and what it estimates. The red ones use <b>already-treated units as controls</b>. When an early cohort's effect is still growing, its outcome is rising for reasons that have nothing to do with the later cohort — so that comparison reads the later cohort's effect as negative, and drags the whole estimate down.</p>
+    <div class="card" style="margin-top:14px">
+      <header><h3>The comparisons, by weight</h3></header>
+      <div class="pad"><div class="tablewrap"><table>
+        <thead><tr><th>Comparison</th><th>Weight</th><th>2×2 estimate</th></tr></thead>
+        <tbody id="baconRows"></tbody>
+      </table></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== 4 ===================== -->
+  <section class="step">
+    <h2><span class="n">4</span> The dynamic path</h2>
+    <p class="why">Effects rarely arrive all at once. The event study traces them by time since treatment; the black line is the truth. Where TWFE's line bends away from it, the leads and lags are contaminated by the same bad comparisons — which is why a TWFE event study can show a spurious pre-trend even when parallel trends holds perfectly.</p>
+    <div class="card">
+      <header><h3>Effect by time since treatment</h3><span class="note">period −1 is the reference</span></header>
+      <div class="pad" style="padding-bottom:4px"><canvas id="cvEvent"></canvas></div>
+      <div class="legend" id="legEvent"></div>
+    </div>
+  </section>
+
+  <!-- ===================== 5 ===================== -->
+  <section class="step" id="condStep">
+    <h2><span class="n">5</span> When trends depend on covariates</h2>
+    <p class="why">Everything so far assumed parallel trends holds <em>unconditionally</em>. Often it only holds <b>given covariates</b>: the places that adopted earlier were different to begin with, and those same differences drive the trend. Then even Callaway–Sant'Anna is biased, because its clean control group is no longer a valid counterfactual. You need covariate adjustment — model the outcome, weight by the propensity score, or do both. The <b>doubly robust</b> estimator is consistent if <em>either</em> model is right, which is why it is the one to reach for by default.</p>
+    <div class="card" id="condPrompt">
+      <div class="pad" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+        <div style="flex:1 1 320px;color:var(--ink-2);font-size:15px">
+          This design has no covariates, so the three conditional estimators have nothing to adjust for and are listed as unavailable in step 2. Switch on selection into treatment and a covariate-driven trend to see unconditional estimators break and doubly robust survive.
+        </div>
+        <button class="btn" id="enableCov" style="flex:none">Turn on covariate-driven trends →</button>
+      </div>
+    </div>
+    <div class="card hidden" id="condLive">
+      <header><h3>Conditional estimators on this design</h3><span class="note" id="condNote"></span></header>
+      <div class="pad"><div class="tablewrap"><table>
+        <thead><tr><th>Adjustment</th><th>Estimate</th><th>Bias</th><th>Consistent when…</th></tr></thead>
+        <tbody id="condRows"></tbody>
+      </table></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== 6 ===================== -->
+  <section class="step">
+    <h2><span class="n">6</span> How wrong could parallel trends be?</h2>
+    <p class="why">Flat pre-trends are weak evidence: the test is often underpowered against exactly the violations that would matter. Rambachan and Roth's answer is to stop testing and start bounding. Allow the post-treatment violation to be at most <b>M̄ times</b> the largest wobble already visible before treatment, and ask how large M̄ has to get before the conclusion dies. That number — the <b>breakdown value</b> — is far more informative than a pre-trend p-value.</p>
+    <div class="card">
+      <header><h3>Sensitivity to violations of parallel trends</h3><span class="note" id="noteHonest"></span></header>
+      <div class="pad" style="padding-bottom:4px"><canvas id="cvHonest"></canvas></div>
+      <p class="hint">A breakdown value above 1 means the finding survives post-treatment violations <em>larger</em> than anything visible in the pre-period. Below 1, a violation no worse than what you can already see would overturn it.</p>
+    </div>
+  </section>
+
+  <!-- ===================== 7 ===================== -->
+  <section class="step">
+    <h2><span class="n">7</span> Which estimator should you actually use?</h2>
+    <p class="why">There is no universally best choice; there is a best choice given your design. This is the short version.</p>
+    <div class="card"><div class="pad"><div class="tablewrap"><table>
+      <thead><tr><th>If your design is…</th><th>Use</th><th>Because</th></tr></thead>
+      <tbody>
+        <tr><td>One adoption date, clean controls</td><td>Plain 2×2 DiD or TWFE</td><td>They coincide; nothing is contaminated</td></tr>
+        <tr><td>Staggered, effects may differ</td><td>Callaway–Sant'Anna, Sun–Abraham, BJS or ETWFE</td><td>None uses an already-treated unit as a control</td></tr>
+        <tr><td>Staggered, no never-treated group</td><td>Callaway–Sant'Anna with not-yet-treated controls</td><td>The last cohort's late effects are simply not identified — check what your estimator silently did about that</td></tr>
+        <tr><td>Trends depend on covariates</td><td>Doubly robust conditional DiD</td><td>Consistent if either the outcome or the propensity model is right</td></tr>
+        <tr><td>Treatment switches on and off</td><td>de Chaisemartin–D'Haultfœuille DID_M</td><td>Cohorts and event time do not exist; the others assume they do</td></tr>
+        <tr><td>Only part of the treated group is eligible</td><td>Triple difference</td><td>Nets out shocks hitting the treated units for other reasons</td></tr>
+        <tr><td>Treatment has an intensity, not a switch</td><td>Continuous-dose DiD</td><td>The TWFE dose coefficient is not the average causal response</td></tr>
+        <tr><td>Pre-trends look "fine"</td><td>Honest DiD on top of whichever you chose</td><td>Report a breakdown value, not a passed test</td></tr>
+      </tbody>
+    </table></div></div></div>
+  </section>
+
+  <!-- ===================== verification ===================== -->
+  <section class="step">
+    <h2><span class="n">✓</span> The tool checking itself</h2>
+    <p class="why">These are algebraic identities that must hold in any dataset. If one of them drifted, something in the implementation would be wrong — so they are recomputed live rather than asserted in a comment.</p>
+    <div class="verify" id="verify"></div>
+  </section>
+
+  <section class="step notes">
+    <h2 style="font-family:var(--mono);font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-3)">How far to trust this</h2>
+    <p>Panels are <b>balanced</b>, which makes the two-way within transformation exact and removes a whole class of numerical error from the comparison. Parallel trends holds by construction unless you switch on a differential trend or covariate-driven trends. That is deliberate: it isolates the weighting problem from everything else that can go wrong in real data.</p>
+    <p>Standard errors are a unit-level bootstrap — honest, but not identical to the analytic variances the published packages report. The Honest DiD panel implements the <em>sensitivity bound</em>, inflated by a normal critical value; it is not the conditional/hybrid inference procedure of the HonestDiD package, and formal coverage under partial identification does not follow from it.</p>
+    <p>The Python reference implementation, its test suite, and the R and Stata companions are in the repository. Every estimator is checked three ways: algebraic identities that must hold in any dataset, exact recovery of the true effect when noise is switched off, and agreement between implementations that theory says should coincide. The JavaScript engine running this page is checked against the Python reference on identical panels — 152 comparisons, agreeing to nine decimal places or better.</p>
+    <p><b>What a simulation cannot tell you</b> is whether parallel trends holds in <em>your</em> data. Nothing can. That remains an argument you have to make, and the most this page can do is show you how much it would cost you to be wrong.</p>
+  </section>
+</div>
+
+<script>/*<<ENGINE>>*/</script>
+<script>/*<<APP>>*/</script>
