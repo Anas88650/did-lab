@@ -5,3 +5,5 @@ tests/panels.json
 tests/test_output.txt
 .DS_Store
 .venv/
+site/
+web/index.html

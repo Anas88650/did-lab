@@ -1,0 +1,207 @@
+<!--TITLE: Methods — every estimator, what it assumes, and when to use it-->
+<!--DESC: A practical reference for the difference-in-differences estimator zoo: what each one does, the assumption it leans on, when to reach for it, and where it fails.-->
+<!--SLUG: methods-->
+
+<header class="hero" style="padding-bottom:30px">
+  <div class="shell">
+    <span class="eyebrow">Reference</span>
+    <h1 style="max-width:22ch">Every estimator, and the assumption it rests on.</h1>
+    <p class="sub">There is no universally best difference-in-differences estimator. There is a best one given your design, and the way to choose is to know what each one is buying you and what it charges for it.</p>
+  </div>
+</header>
+
+<section class="band">
+  <div class="shell">
+
+    <h2 class="sec">Choosing, in one table</h2>
+    <div class="tablewrap">
+      <table class="ref">
+        <thead><tr><th>If your design is…</th><th>Use</th><th>Because</th></tr></thead>
+        <tbody>
+          <tr><td>One adoption date, clean controls</td><td>2×2 DiD or TWFE</td><td>They coincide; nothing is contaminated</td></tr>
+          <tr><td>Staggered, effects may differ</td><td>Callaway–Sant'Anna, Sun–Abraham, BJS or ETWFE</td><td>None uses an already-treated unit as a control</td></tr>
+          <tr><td>Staggered, no never-treated group</td><td>Callaway–Sant'Anna, not-yet-treated controls</td><td>The last cohort's late effects are simply not identified — check what your estimator silently did about that</td></tr>
+          <tr><td>Trends depend on covariates</td><td>Doubly robust conditional DiD</td><td>Consistent if either the outcome or the propensity model is right</td></tr>
+          <tr><td>Treatment switches on and off</td><td>DID<sub>M</sub></td><td>Cohorts and event time do not exist; the others assume they do</td></tr>
+          <tr><td>Only part of the treated group is eligible</td><td>Triple difference</td><td>Nets out shocks hitting treated units for other reasons</td></tr>
+          <tr><td>Treatment has an intensity</td><td>Continuous-dose DiD</td><td>The TWFE dose coefficient is not the average causal response</td></tr>
+          <tr><td>Pre-trends look "fine"</td><td>Honest DiD, on top of whichever you chose</td><td>Report a breakdown value, not a passed test</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="sec" style="margin-top:44px">The estimators</h2>
+    <div class="toc">
+      <a href="#twfe">Two-way fixed effects</a>
+      <a href="#cs">Callaway–Sant'Anna</a>
+      <a href="#sa">Sun–Abraham</a>
+      <a href="#bjs">BJS imputation</a>
+      <a href="#gardner">Gardner two-stage</a>
+      <a href="#etwfe">Wooldridge ETWFE</a>
+      <a href="#stacked">Stacked DiD</a>
+      <a href="#didm">DID<sub>M</sub></a>
+      <a href="#ddd">Triple difference</a>
+      <a href="#cic">Changes-in-changes</a>
+      <a href="#dose">Continuous dose</a>
+      <a href="#cond">Conditional DiD</a>
+    </div>
+
+    <div class="method" id="twfe">
+      <h3>Two-way fixed effects <span class="cite">the one that breaks</span></h3>
+      <span class="use">the baseline</span>
+      <div class="prose">
+        <p>Regress the outcome on a treatment dummy plus unit and period fixed effects. It does <em>not</em> estimate the average treatment effect on the treated. It estimates a weighted average, <code>β = Σ w·τ</code>, where the weights fall out of residualising treatment on the fixed effects.</p>
+        <p>Those weights always sum to one, which is exactly why TWFE is correct when every effect is identical: <code>Σw·τ = τ·Σw = τ</code>. But some weights are <b>negative</b>, and negative weights come from the <em>timing design</em>, not from heterogeneity. They are present even when every effect is the same; they simply stop mattering. Heterogeneity is what converts an awkward weighting scheme into real bias.</p>
+        <p class="assume"><b>Assumes:</b> parallel trends, and — usually unstated — treatment effects that are constant across units and over time since treatment.</p>
+      </div>
+    </div>
+
+    <div class="method" id="cs">
+      <h3>Callaway–Sant'Anna <span class="cite">Callaway &amp; Sant'Anna (2021)</span></h3>
+      <span class="use">the default modern choice</span>
+      <div class="prose">
+        <p>Never uses an already-treated unit as a control. It computes a separate <code>ATT(g,t)</code> for each cohort <code>g</code> and period <code>t</code> against a clean comparison group — never-treated, or not-yet-treated — and only then aggregates, with weights you choose rather than weights the regression chooses for you.</p>
+        <p>With a universal base period the building block is simply <code>[ȳ<sub>g,t</sub> − ȳ<sub>g,g−1</sub>] − [ȳ<sub>C,t</sub> − ȳ<sub>C,g−1</sub>]</code>. Aggregate by event time for a dynamic path, by cohort to see who responded, or overall.</p>
+        <p class="assume"><b>Assumes:</b> parallel trends against the chosen comparison group, and no anticipation. If you have no never-treated units, the last cohort's later effects are not identified at all — a fact many pipelines hide rather than report.</p>
+      </div>
+    </div>
+
+    <div class="method" id="sa">
+      <h3>Sun–Abraham <span class="cite">Sun &amp; Abraham (2021)</span></h3>
+      <span class="use">clean event studies</span>
+      <div class="prose">
+        <p>Reaches the same building blocks through a fully saturated cohort-by-relative-time regression, then aggregates the cohort-specific effects with cohort shares — the "interaction-weighted" estimator. Its main service is diagnosing the naive event study: with staggered timing, the ordinary TWFE event study can show a pre-trend that is pure contamination rather than a real violation.</p>
+        <p>In a balanced panel with a never-treated group this coincides <em>exactly</em> with Callaway–Sant'Anna, which this project verifies to 1e-14 through independent code paths.</p>
+        <p class="assume"><b>Assumes:</b> parallel trends and no anticipation, as above.</p>
+      </div>
+    </div>
+
+    <div class="method" id="bjs">
+      <h3>BJS imputation <span class="cite">Borusyak, Jaravel &amp; Spiess (2024)</span></h3>
+      <span class="use">efficient under homoskedasticity</span>
+      <div class="prose">
+        <p>Inverts the problem. Fit unit and period effects using <b>only untreated observations</b>, impute the untreated potential outcome for every treated cell, and average the residuals. Nothing treated ever contaminates the estimate of the counterfactual, because nothing treated is used to fit it.</p>
+        <p class="assume"><b>Assumes:</b> parallel trends, no anticipation, and — for the efficiency claim — homoskedastic errors. It also needs enough untreated cells to pin down every unit and period effect.</p>
+      </div>
+    </div>
+
+    <div class="method" id="gardner">
+      <h3>Gardner two-stage <span class="cite">Gardner (2022)</span></h3>
+      <span class="use">same idea, regression form</span>
+      <div class="prose">
+        <p>Stage one fits the unit and period effects on untreated observations; stage two regresses the residualised outcome on treatment. Because the stage-one residuals are orthogonal to those fixed effects, they average to exactly zero on untreated cells and stage two collapses to the mean residual on treated cells — so this is <b>identical to BJS imputation</b>, always, not merely close. This project verifies that to 1e-9 with noise present.</p>
+        <p>Its contribution is a clean two-stage variance derivation for the standard errors.</p>
+        <p class="assume"><b>Assumes:</b> as BJS.</p>
+      </div>
+    </div>
+
+    <div class="method" id="etwfe">
+      <h3>Wooldridge ETWFE <span class="cite">Wooldridge (2021, 2023)</span></h3>
+      <span class="use">stay inside a regression</span>
+      <div class="prose">
+        <p>Extended two-way fixed effects: saturate the regression with cohort-by-period interactions for every post-treatment cell, then average the coefficients. It is a reparameterisation of the same group-time means Callaway–Sant'Anna uses, which is why the two agree exactly here in the balanced, covariate-free case.</p>
+        <p>The practical appeal is that it stays inside a familiar regression framework, so standard software, weights and clustering all behave as expected.</p>
+        <p class="assume"><b>Assumes:</b> parallel trends and no anticipation; correct specification of the interaction structure.</p>
+      </div>
+    </div>
+
+    <div class="method" id="stacked">
+      <h3>Stacked DiD <span class="cite">Wing, Freedman &amp; Hollingsworth (2024)</span></h3>
+      <span class="use">intuitive and transparent</span>
+      <div class="prose">
+        <p>Build one clean sub-experiment per cohort — that cohort as treated, never-treated units as controls, restricted to an event window — then stack the sub-experiments and run a single regression with sub-experiment fixed effects. Its virtue is that every comparison being made is visible and defensible.</p>
+        <p class="assume"><b>Assumes:</b> parallel trends within each sub-experiment, and that never-treated controls exist at all. Without them the design is unavailable, which this project reports rather than silently substituting something else.</p>
+      </div>
+    </div>
+
+    <div class="method" id="didm">
+      <h3>DID<sub>M</sub> <span class="cite">de Chaisemartin &amp; D'Haultfœuille (2020)</span></h3>
+      <span class="use">treatment that switches off</span>
+      <div class="prose">
+        <p>Every estimator above assumes treatment is <b>absorbing</b>: once on, never off. Minimum wages, licensing regimes, lockdowns and tariffs all violate that. When treatment can reverse there is no such thing as a cohort and no such thing as event time, so those estimators are not merely inefficient — they are undefined.</p>
+        <p>DID<sub>M</sub> compares units at the moment their treatment <em>changes</em> against units whose treatment did not change, within cells defined by the previous period's status. It also supplies the weight diagnostic that made the negative-weights problem widely known.</p>
+        <p class="assume"><b>Assumes:</b> parallel trends period by period; it targets the effect among switchers at the moment they switch, which is a different estimand from a cumulative ATT.</p>
+      </div>
+    </div>
+
+    <div class="method" id="ddd">
+      <h3>Triple difference <span class="cite">Ortiz-Villavicencio &amp; Sant'Anna (2025)</span></h3>
+      <span class="use">contaminated control groups</span>
+      <div class="prose">
+        <p>Sometimes the treated units are hit by something else at the same time, so a plain DiD picks up both. If part of the treated population is <b>ineligible</b> for the policy but exposed to the same shock, difference again: the DiD among the eligible minus the DiD among the ineligible.</p>
+        <p>This project implements both the 2×2 case and the staggered version, and verifies that the ineligible-group DiD is exactly zero when only the eligible respond.</p>
+        <p class="assume"><b>Assumes:</b> the ineligible group experiences the same confounding shock, and does not itself respond to the policy — spillovers break it.</p>
+      </div>
+    </div>
+
+    <div class="method" id="cic">
+      <h3>Changes-in-changes <span class="cite">Athey &amp; Imbens (2006)</span></h3>
+      <span class="use">distributional effects</span>
+      <div class="prose">
+        <p>Ordinary DiD assumes effects are additive in levels — which quietly assumes your outcome's scale is the right one. Changes-in-changes drops that. It maps each treated pre-period outcome through the control group's own pre-to-post quantile transformation, so it is invariant to monotone rescaling and delivers effects across the whole distribution, not just the mean.</p>
+        <p>When effects really are additive and constant it reduces to DiD, which is how this project tests it.</p>
+        <p class="assume"><b>Assumes:</b> the outcome is produced by a monotone function of an unobservable whose distribution is stable within group.</p>
+      </div>
+    </div>
+
+    <div class="method" id="dose">
+      <h3>Continuous-dose DiD <span class="cite">Callaway, Goodman-Bacon &amp; Sant'Anna (2024)</span></h3>
+      <span class="use">intensity, not a switch</span>
+      <div class="prose">
+        <p>When treatment has an intensity — tariff size, grant amount, rainfall shock — the TWFE dose coefficient is <em>not</em> the average causal response. It is a weighted average of causal responses across dose levels, with weights that need not be positive and generally have nothing to do with the policy question.</p>
+        <p>This is where the weight identity had to be generalised: the correct form is <code>w = D̃·D / ΣD̃²</code>, and the familiar binary version gives weights summing to 1.34 rather than 1.</p>
+        <p class="assume"><b>Assumes:</b> parallel trends at every dose level — a strong requirement, since units choosing high doses are rarely comparable to those choosing low ones.</p>
+      </div>
+    </div>
+
+    <div class="method" id="cond">
+      <h3>Conditional DiD — OR, IPW, doubly robust <span class="cite">Sant'Anna &amp; Zhao (2020); Abadie (2005)</span></h3>
+      <span class="use">when trends depend on covariates</span>
+      <div class="prose">
+        <p>Everything above assumes parallel trends holds <em>unconditionally</em>. Often it holds only <b>given covariates</b>: the places that adopted earlier were different to begin with, and those same differences drive the trend. Then even Callaway–Sant'Anna is biased, because its clean control group is no longer a valid counterfactual.</p>
+        <p>Three adjustments. <b>Outcome regression</b> models the trend as a function of X. <b>Inverse propensity weighting</b> reweights controls to look like the treated. <b>Doubly robust</b> combines them, and is consistent if <em>either</em> model is correct — which is why it is the one to reach for. This project verifies double robustness in both directions: with a deliberately wrong outcome model and a correct propensity score, and vice versa.</p>
+        <p class="assume"><b>Assumes:</b> conditional parallel trends, overlap in the propensity score, and that at least one of the two models is correctly specified.</p>
+      </div>
+    </div>
+
+    <h2 class="sec" style="margin-top:48px">The diagnostics</h2>
+
+    <div class="method" id="bacon">
+      <h3>Goodman-Bacon decomposition <span class="cite">Goodman-Bacon (2021)</span></h3>
+      <div class="prose">
+        <p>Shows that TWFE with staggered timing is a weighted average of every 2×2 comparison available in the panel — including the ones that use <b>already-treated units as controls</b>. It names the culprit and quantifies it: the share of your estimate resting on contaminated comparisons. In the pathological case on the front page, that share is 51%.</p>
+      </div>
+    </div>
+
+    <div class="method" id="weights">
+      <h3>Implicit weights <span class="cite">de Chaisemartin &amp; D'Haultfœuille (2020)</span></h3>
+      <div class="prose">
+        <p>The complementary view: rather than decomposing into comparisons, ask what weight each treated observation receives. Negative weights mark cells the regression effectively <em>subtracts</em>. Since the weights sum to one, a constant treatment effect survives them unharmed — so the diagnostic to report is not "are there negative weights" but "how much do they interact with the heterogeneity I expect".</p>
+      </div>
+    </div>
+
+    <div class="method" id="honest">
+      <h3>Honest DiD <span class="cite">Rambachan &amp; Roth (2023)</span></h3>
+      <div class="prose">
+        <p>Flat pre-trends are weak evidence, because the test is often underpowered against exactly the violations that would matter. The answer is to stop testing and start bounding: allow the post-treatment violation to be at most <b>M̄ times</b> the largest wobble already visible before treatment, and ask how large M̄ must get before the conclusion dies.</p>
+        <p>That <b>breakdown value</b> is far more informative than a p-value. Above 1 means your finding survives violations larger than anything visible in the pre-period; below 1 means a violation no worse than what you can already see would overturn it.</p>
+      </div>
+    </div>
+
+    <div class="method" id="power">
+      <h3>Pre-trend power <span class="cite">Roth (2022)</span></h3>
+      <div class="prose">
+        <p>Makes the previous point quantitative. A linear violation can be small enough to pass the usual pre-trend test most of the time and still be large enough to move your estimate substantially. This project's suite includes a case caught only 37% of the time that nonetheless biases the three-period effect by 0.36 — and, worse, conditioning on having passed the test biases the estimate further.</p>
+      </div>
+    </div>
+
+    <div class="note-box warn">
+      <p><b>A caution on the Honest DiD implementation here.</b> This project computes the sensitivity <em>bound</em> — the identified set inflated by a normal critical value — not the conditional/hybrid inference procedure of the <code>HonestDiD</code> package. Breakdown values agree closely in the cases tested, but formal coverage under partial identification does not follow from this construction and is not claimed. For publication, use the package.</p>
+    </div>
+
+    <h2 class="sec" style="margin-top:44px">References</h2>
+    <div class="prose">
+      <p>Abadie (2005) · Athey &amp; Imbens (2006) · Borusyak, Jaravel &amp; Spiess (2024) · Callaway &amp; Sant'Anna (2021) · Callaway, Goodman-Bacon &amp; Sant'Anna (2024) · de Chaisemartin &amp; D'Haultfœuille (2020) · Gardner (2022) · Goodman-Bacon (2021) · Ortiz-Villavicencio &amp; Sant'Anna (2025) · Rambachan &amp; Roth (2023) · Roth (2022) · Sant'Anna &amp; Zhao (2020) · Sun &amp; Abraham (2021) · Wing, Freedman &amp; Hollingsworth (2024) · Wooldridge (2021, 2023)</p>
+    </div>
+  </div>
+</section>

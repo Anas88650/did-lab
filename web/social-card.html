@@ -1,0 +1,89 @@
+<!doctype html>
+<!--
+  Source for assets/social.png (the Open Graph / Twitter link preview card).
+
+  Regenerate with exactly this invocation:
+
+    chrome --headless=new --disable-gpu --no-sandbox --hide-scrollbars \
+           --force-color-profile=srgb --force-device-scale-factor=1 \
+           --virtual-time-budget=5000 --window-size=1216,724 \
+           --user-data-dir=<some temp dir> \
+           --screenshot=web/assets/social.png web/social-card.html
+
+  Two things matter and are easy to get wrong:
+    * --force-device-scale-factor=1, or a HiDPI display silently scales the
+      output (1779x806 instead of 1200x630);
+    * --window-size is 1216x724, not 1200x630, because headless=new reserves
+      16px horizontally and 94px vertically for browser chrome. Without the
+      compensation the card is cropped and the footer disappears.
+  Verify the result is exactly 1200x630 before committing.
+
+  Not part of the site build; the PNG is committed so CI (which has no browser)
+  never needs to render it.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: 1200px 630px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    width: 1200px; height: 630px; overflow: hidden;
+    background: #FBFBFC; color: #11151C;
+    font-family: "Palatino Linotype", Palatino, Georgia, serif;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 44px 64px 40px;
+    border-top: 12px solid #1170C4;
+  }
+  .top { display: flex; align-items: baseline; gap: 14px; }
+  .mark { font-size: 28px; }
+  .brand { font-family: ui-monospace, Consolas, monospace; font-size: 17px;
+           letter-spacing: .18em; text-transform: uppercase; color: #79828F; }
+  h1 { font-size: 50px; line-height: 1.06; letter-spacing: -.026em; font-weight: 600;
+       max-width: 20ch; margin-top: 18px; }
+  .stats { display: flex; gap: 0; border: 1px solid #DCE0E7; border-radius: 14px;
+           overflow: hidden; background: #fff; }
+  .s { padding: 17px 26px; border-right: 1px solid #DCE0E7; flex: 1; }
+  .s:last-child { border-right: none; }
+  .k { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px;
+       letter-spacing: .13em; text-transform: uppercase; color: #79828F; display: block; }
+  .v { font-family: ui-monospace, Consolas, monospace; font-size: 40px; font-weight: 700;
+       letter-spacing: -.02em; display: block; margin-top: 9px; line-height: 1; }
+  .good { color: #0E8F6E; } .bad { color: #B4351F; }
+  .n { font-size: 15px; color: #79828F; display: block; margin-top: 9px;
+       font-family: system-ui, sans-serif; }
+  .foot { display: flex; justify-content: space-between; align-items: baseline;
+          font-family: system-ui, sans-serif; font-size: 17px; color: #495260; }
+  .foot b { color: #1170C4; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div>
+    <div class="top"><span class="mark">🔬</span><span class="brand">The DiD Laboratory</span></div>
+    <h1>Watch difference-in-differences break.</h1>
+  </div>
+
+  <div class="stats">
+    <div class="s">
+      <span class="k">True effect</span>
+      <span class="v good">+5.67</span>
+      <span class="n">every unit, every period, positive</span>
+    </div>
+    <div class="s">
+      <span class="k">Two-way fixed effects says</span>
+      <span class="v bad">−2.10</span>
+      <span class="n">wrong sign, not just wrong size</span>
+    </div>
+    <div class="s">
+      <span class="k">Callaway–Sant'Anna says</span>
+      <span class="v good">+5.67</span>
+      <span class="n">exact to 1.8 × 10⁻¹⁵</span>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>Fourteen estimator families, graded against a known truth</span>
+    <span><b>anas88650.github.io/did-lab</b></span>
+  </div>
+</body>
+</html>

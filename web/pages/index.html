@@ -1,0 +1,173 @@
+<!--TITLE: The DiD Laboratory — see difference-in-differences break, and learn what to use instead-->
+<!--DESC: An interactive laboratory for difference-in-differences. Fourteen estimator families scored against a truth that is known by construction, verified to machine precision across independent Python and JavaScript implementations.-->
+<!--SLUG: -->
+
+<header class="hero">
+  <div class="shell">
+    <span class="eyebrow">Open source · MIT · runs entirely in your browser</span>
+    <h1>Watch difference-in-differences break.</h1>
+    <p class="sub">Set the true treatment effects yourself, then see which estimators recover them and which ones quietly do not. Because the data are simulated, the right answer is <em>known</em> — so every estimator can be graded rather than argued about.</p>
+    <div class="cta-row">
+      <a class="cta primary" href="lab/">Open the interactive lab →</a>
+      <a class="cta" href="methods/">Read the methods</a>
+      <a class="cta" href="https://github.com/Anas88650/did-lab">View source</a>
+    </div>
+    <div class="badges">
+      <img src="https://github.com/Anas88650/did-lab/actions/workflows/tests.yml/badge.svg" alt="tests status">
+      <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT licence">
+    </div>
+  </div>
+</header>
+
+<section class="band">
+  <div class="shell">
+    <h2 class="sec">The result that should worry you</h2>
+    <p class="lead">On a simulated panel where <b>every single treatment effect is strictly positive by construction</b>, and where treatment simply arrives at different dates for different units, two-way fixed effects returns a negative number.</p>
+
+    <div class="shock">
+      <div class="shock-grid">
+        <div class="shock-cell">
+          <span class="k">True average effect</span>
+          <span class="v good">+5.67</span>
+          <span class="n">every unit, every period, positive</span>
+        </div>
+        <div class="shock-cell">
+          <span class="k">Two-way fixed effects says</span>
+          <span class="v bad">−2.10</span>
+          <span class="n">wrong magnitude and wrong sign</span>
+        </div>
+        <div class="shock-cell">
+          <span class="k">Callaway–Sant'Anna says</span>
+          <span class="v good">+5.67</span>
+          <span class="n">exact to 1.8 × 10⁻¹⁵</span>
+        </div>
+      </div>
+      <div class="shock-foot">
+        Nothing exotic is happening. The effects grow with time since treatment, and the regression is quietly using <b>already-treated units as controls</b> for units treated later. When an early cohort's outcome is still rising for its own reasons, that comparison reads a later cohort's genuine gain as a loss.
+      </div>
+    </div>
+
+    <p class="prose">This is not a rare corner case. It is the ordinary situation in any staggered rollout — a policy adopted by different states in different years, a programme phased across districts, a product launched market by market. <a href="lab/">Open the lab</a> and set "Effect growth per period" above zero to watch it happen.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="shell">
+    <h2 class="sec">Why you can believe the numbers</h2>
+    <p class="lead">Most simulation write-ups ask you to take the implementation on trust. This one is built so that it can be checked, and the checks run on every push.</p>
+
+    <div class="cards">
+      <div class="card2">
+        <h3>Algebraic identities</h3>
+        <p>Some things must hold in <em>any</em> dataset, noise included. The Goodman-Bacon components have to reproduce the two-way fixed effects coefficient exactly; the implicit weights have to sum to one. If they drift, the code is wrong — no judgement required.</p>
+        <span class="tick">✓ verified to 1e-9 and 1e-12</span>
+      </div>
+      <div class="card2">
+        <h3>Noiseless recovery</h3>
+        <p>Switch the error term off and a correctly specified estimator has no excuse: it must return the true estimand to machine precision. This catches implementation bugs that a plausible-looking point estimate would hide completely.</p>
+        <span class="tick">✓ exact to ~1e-15</span>
+      </div>
+      <div class="card2">
+        <h3>Cross-implementation</h3>
+        <p>Estimators that theory says coincide are computed by genuinely independent code paths and forced to agree — Sun–Abraham against Callaway–Sant'Anna, Gardner against imputation, Wooldridge against both.</p>
+        <span class="tick">✓ agree to 1e-14</span>
+      </div>
+      <div class="card2">
+        <h3>Two engines, one answer</h3>
+        <p>The JavaScript running this site is checked against the Python reference on identical panels. Two independent implementations held to agreement is a far stronger guarantee than either one looking reasonable alone.</p>
+        <span class="tick">✓ 157 comparisons, 9+ decimals</span>
+      </div>
+    </div>
+
+    <div class="note-box">
+      <p><b>This approach earns its keep.</b> It caught a real bug during development. The de Chaisemartin–D'Haultfœuille weight identity generalises to <code>w = D̃·D / ΣD̃²</code>, and the familiar <code>D̃ / ΣD̃²</code> form is correct only for binary treatment. Under a continuous dose the weights summed to 1.34 instead of 1 — invisible to inspection, obvious to the identity. A regression test now covers it in both engines.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="shell">
+    <h2 class="sec">Fourteen estimator families</h2>
+    <p class="lead">Each one exists because some design defeats the others. The <a href="methods/">methods page</a> explains what each assumes and when to reach for it.</p>
+    <div class="tablewrap">
+      <table class="ref">
+        <thead><tr><th>Estimator</th><th>Reach for it when</th></tr></thead>
+        <tbody>
+          <tr><td>2×2 DiD</td><td>One adoption date and a clean control group</td></tr>
+          <tr><td>Two-way fixed effects</td><td>Effects are genuinely homogeneous — and essentially never otherwise</td></tr>
+          <tr><td>Callaway–Sant'Anna</td><td>Staggered adoption; the default modern choice</td></tr>
+          <tr><td>Sun–Abraham</td><td>You want an event study that is not contaminated by bad comparisons</td></tr>
+          <tr><td>BJS imputation</td><td>You would rather impute the untreated outcome than reweight comparisons</td></tr>
+          <tr><td>Gardner two-stage</td><td>Same idea, two-stage form with its own variance derivation</td></tr>
+          <tr><td>Wooldridge ETWFE</td><td>You prefer to stay inside a regression framework</td></tr>
+          <tr><td>Stacked DiD</td><td>You want one clean sub-experiment per cohort</td></tr>
+          <tr><td>DID<sub>M</sub></td><td>Treatment switches <b>off</b> again — cohorts do not exist</td></tr>
+          <tr><td>Triple difference</td><td>Only part of the treated group is actually eligible</td></tr>
+          <tr><td>Changes-in-changes</td><td>Effects are distributional rather than additive</td></tr>
+          <tr><td>Continuous-dose DiD</td><td>Treatment has an intensity, not an on switch</td></tr>
+          <tr><td>Conditional DiD — OR, IPW, doubly robust</td><td>Parallel trends holds only <em>given covariates</em></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="sub">And five diagnostics</h3>
+    <div class="tablewrap">
+      <table class="ref">
+        <thead><tr><th>Diagnostic</th><th>Question it answers</th></tr></thead>
+        <tbody>
+          <tr><td>Goodman-Bacon decomposition</td><td>Which 2×2 comparisons is my regression actually averaging, and how much weight sits on the contaminated ones?</td></tr>
+          <tr><td>Implicit weights</td><td>Which observations is the regression <em>subtracting</em>?</td></tr>
+          <tr><td>Honest DiD</td><td>How large would a parallel-trends violation have to be before my conclusion dies?</td></tr>
+          <tr><td>Randomisation inference</td><td>What is my p-value without leaning on asymptotics or a cluster count?</td></tr>
+          <tr><td>Pre-trend power</td><td>Is my pre-trend test even capable of catching the violation that would matter?</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="shell">
+    <h2 class="sec">Use it on your own data</h2>
+    <p class="lead">The Python package is the reference implementation. R and Stata companions wire the same ideas to the canonical packages.</p>
+<pre><code>git clone https://github.com/Anas88650/did-lab.git &amp;&amp; cd did-lab
+pip install -r requirements.txt
+python tests/test_didlab.py          # 56 checks, all green</code></pre>
+
+<pre><code>import didlab as dl
+from didlab import NEVER
+
+P = dl.make_panel(
+    N=400, T=10,
+    cohorts={3: .3, 5: .3, 7: .2, NEVER: .2},
+    effect=lambda g, e: 1.0 + 0.8 * e,      # effects grow after treatment
+    noise_sd=1.0, seed=7,
+)
+
+P.true_att()                                             # the answer, known
+dl.twfe_static(P)["beta"]                                # what TWFE reports
+dl.cs_aggregate(P, dl.callaway_santanna(P))["overall"]   # what CS reports
+
+bac = dl.bacon_decomposition(P)
+print(f"{bac['weight_on_contaminated']:.1%} rests on already-treated controls")</code></pre>
+
+    <p class="prose">Full function reference on the <a href="api/">Python API page</a>.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="shell narrow">
+    <h2 class="sec">What this cannot tell you</h2>
+    <div class="prose">
+      <p>Being explicit, because a simulation that oversells itself is worse than none at all.</p>
+      <ul>
+        <li><b>Panels are balanced.</b> Deliberately — it makes the two-way within transformation exact, so no estimator here depends on an iterative solver's tolerance. Unbalanced panels are not supported.</li>
+        <li><b>Standard errors are a unit-level bootstrap</b>, not the analytic variances the published packages report. Honest, but not identical.</li>
+        <li><b>Honest DiD here is the sensitivity bound</b> — the identified set inflated by a normal critical value — not the conditional/hybrid inference procedure of the <code>HonestDiD</code> package. Formal coverage under partial identification does not follow from it and is not claimed.</li>
+        <li><b>Not implemented:</b> synthetic DiD, synthetic control, spillover designs, repeated cross-sections, survey weights.</li>
+        <li><b>The R and Stata companions have not been executed</b> by the author's toolchain. They self-test on simulated data with a known effect, so you will find out immediately.</li>
+      </ul>
+      <p>Most importantly: no simulation can tell you whether parallel trends holds in <em>your</em> data. Nothing can. That remains an argument you have to make. The most this site can do is show you precisely how much it would cost you to be wrong — which is what the <a href="lab/#honest">Honest DiD panel</a> is for.</p>
+    </div>
+  </div>
+</section>

@@ -1,42 +1,6 @@
-/* didlab — styles. Built into index.html by build.py. */
+/* didlab — interactive lab components. Assumes assets/tokens.css is loaded. */
 
-:root {
-  --paper:#FBFBFC; --surface:#FFFFFF; --sunk:#F2F4F7; --ground:#F6F7F9;
-  --ink:#11151C; --ink-2:#495260; --ink-3:#79828F; --rule:#DCE0E7; --rule-2:#141A22;
-  --accent:#1170C4; --accent-soft:#1170C412;
-  --twfe:#B4610A; --cs:#1170C4; --sa:#0E8F6E; --bjs:#8B5BC7;
-  --pos:#1170C4; --neg:#B4351F; --good:#0E8F6E; --warn:#B4610A;
-  --shadow:0 1px 2px rgba(17,21,28,.04), 0 4px 16px rgba(17,21,28,.05);
-  --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
-  --serif: "Palatino Linotype", Palatino, "Iowan Old Style", "Book Antiqua", Georgia, serif;
-  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper:#0C0F14; --surface:#141922; --sunk:#1A212B; --ground:#10151C;
-    --ink:#E9ECF1; --ink-2:#A6AEBA; --ink-3:#79828F; --rule:#28303B; --rule-2:#C9D0DA;
-    --accent:#3D93D6; --accent-soft:#3D93D61C;
-    --twfe:#C07E20; --cs:#3D93D6; --sa:#189070; --bjs:#9070CC;
-    --pos:#3D93D6; --neg:#D4664A; --good:#189070; --warn:#C07E20;
-    --shadow:0 1px 2px rgba(0,0,0,.3), 0 4px 18px rgba(0,0,0,.25);
-  }
-}
-:root[data-theme="dark"] {
-  --paper:#0C0F14; --surface:#141922; --sunk:#1A212B; --ground:#10151C;
-  --ink:#E9ECF1; --ink-2:#A6AEBA; --ink-3:#79828F; --rule:#28303B; --rule-2:#C9D0DA;
-  --accent:#3D93D6; --accent-soft:#3D93D61C;
-  --twfe:#C07E20; --cs:#3D93D6; --sa:#189070; --bjs:#9070CC;
-  --pos:#3D93D6; --neg:#D4664A; --good:#189070; --warn:#C07E20;
-  --shadow:0 1px 2px rgba(0,0,0,.3), 0 4px 18px rgba(0,0,0,.25);
-}
-:root[data-theme="light"] {
-  --paper:#FBFBFC; --surface:#FFFFFF; --sunk:#F2F4F7; --ground:#F6F7F9;
-  --ink:#11151C; --ink-2:#495260; --ink-3:#79828F; --rule:#DCE0E7; --rule-2:#141A22;
-  --accent:#1170C4; --accent-soft:#1170C412;
-  --twfe:#B4610A; --cs:#1170C4; --sa:#0E8F6E; --bjs:#8B5BC7;
-  --pos:#1170C4; --neg:#B4351F; --good:#0E8F6E; --warn:#B4610A;
-  --shadow:0 1px 2px rgba(17,21,28,.04), 0 4px 16px rgba(17,21,28,.05);
-}
+/* didlab — styles. Built into index.html by build.py. */
 
 body { background: var(--paper); color: var(--ink); font-family: var(--serif); font-size: 16.5px; line-height: 1.6; }
 .wrap { max-width: 1140px; margin: 0 auto; padding: 0 20px 96px; }

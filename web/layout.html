@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESC}}">
+<link rel="canonical" href="{{CANONICAL}}">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The DiD Laboratory">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESC}}">
+<meta property="og:url" content="{{CANONICAL}}">
+<meta property="og:image" content="{{SITEROOT}}assets/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{TITLE}}">
+<meta name="twitter:description" content="{{DESC}}">
+<meta name="twitter:image" content="{{SITEROOT}}assets/social.png">
+
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔬</text></svg>">
+<link rel="stylesheet" href="{{BASE}}assets/tokens.css">
+<link rel="stylesheet" href="{{BASE}}assets/site.css">
+{{HEAD_EXTRA}}
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-in">
+    <a class="brand" href="{{BASE}}"><span class="mark">🔬</span> The DiD Laboratory</a>
+    <div class="nav-links">
+      <a href="{{BASE}}"{{NAV_HOME}}>Overview</a>
+      <a href="{{BASE}}lab/"{{NAV_LAB}}>Interactive lab</a>
+      <a href="{{BASE}}methods/"{{NAV_METHODS}}>Methods</a>
+      <a href="{{BASE}}api/"{{NAV_API}}>Python API</a>
+      <a class="ext" href="https://github.com/Anas88650/did-lab">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+{{CONTENT}}
+
+<footer class="foot">
+  <div class="shell foot-in">
+    <div>
+      Built by <a href="https://github.com/Anas88650">Anas Khan</a> · MIT licensed ·
+      <span style="font-family:var(--mono);font-size:12px">56 + 157 checks green in CI</span>
+    </div>
+    <div class="links">
+      <a href="{{BASE}}">Overview</a>
+      <a href="{{BASE}}lab/">Lab</a>
+      <a href="{{BASE}}methods/">Methods</a>
+      <a href="{{BASE}}api/">API</a>
+      <a href="https://github.com/Anas88650/did-lab">Source</a>
+      <a href="{{BASE}}lab-standalone.html">Offline copy</a>
+    </div>
+  </div>
+</footer>
+
+{{BODY_EXTRA}}
+</body>
+</html>
