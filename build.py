@@ -27,7 +27,14 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(ROOT, "web")
 OUT = os.path.join(ROOT, "site")
 
-SITE_URL = "https://anas88650.github.io/did-lab/"
+# To move the site to a custom domain, set CUSTOM_DOMAIN and nothing else: the
+# canonical links, sitemap and social-card URLs all follow, and a CNAME file is
+# emitted into site/ so GitHub Pages picks the domain up on the next deploy.
+# Configure the domain in the repo's Pages settings BEFORE changing DNS, and add
+# the records listed in README under "Custom domain".
+CUSTOM_DOMAIN = None            # e.g. "didlab.org"
+
+SITE_URL = f"https://{CUSTOM_DOMAIN}/" if CUSTOM_DOMAIN else "https://anas88650.github.io/did-lab/"
 REPO_URL = "https://github.com/Anas88650/did-lab"
 
 
@@ -221,6 +228,8 @@ def main():
 
     # Pages serves as-is; without this, Jekyll would try to process the output.
     write(os.path.join(OUT, ".nojekyll"), "")
+    if CUSTOM_DOMAIN:
+        write(os.path.join(OUT, "CNAME"), CUSTOM_DOMAIN + "\n")
 
     urls = "".join(
         f"  <url><loc>{SITE_URL}{(s + '/') if s else ''}</loc></url>\n" for s in sorted(set(pages)))

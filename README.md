@@ -182,6 +182,23 @@ site/                    GENERATED — gitignored, rebuilt in CI, never edit
 
 `site/` is build output. Edit the sources in `web/`, then run `python build.py`.
 
+### Custom domain
+
+Set `CUSTOM_DOMAIN` in `build.py` and everything else follows — canonical links,
+sitemap, social-card URLs, and a `CNAME` file in the build output.
+
+Then, **in this order** (configuring GitHub first avoids a window where someone
+else could claim the domain):
+
+1. Repo → Settings → Pages → Custom domain → enter the domain → Save.
+2. At your DNS provider, for an apex domain (`example.com`) add four `A` records
+   to `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`,
+   and optionally four `AAAA` records to `2606:50c0:8000::153` through
+   `2606:50c0:8003::153`. For a subdomain (`www.example.com`) add a single
+   `CNAME` to `anas88650.github.io`.
+3. Wait for the DNS check to pass, then tick **Enforce HTTPS** (it can take up to
+   24 hours to become available).
+
 ---
 
 ## Scope, and what this cannot tell you
