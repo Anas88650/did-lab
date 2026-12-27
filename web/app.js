@@ -75,11 +75,12 @@
       add("DIDM", "de Chaisemartin–D'Haultfœuille DID_M", D.didM(P).didM, "--cs", true, "for switching treatment");
       return out;
     }
-    var gt = D.csAttGT(P, hasNever ? "never" : "notyet");
-    add("CS", "Callaway–Sant'Anna", D.csAggregate(P, gt).overall, "--cs", true,
+    var cs = D.csAggregate(P, D.csAttGT(P, hasNever ? "never" : "notyet")), bjs = D.bjs(P);
+    out.csDyn = cs.dynamic; out.bjsDyn = bjs.dynamic;      // the event-study chart reuses these
+    add("CS", "Callaway–Sant'Anna", cs.overall, "--cs", true,
         hasNever ? "never-treated controls" : "not-yet-treated controls");
     if (!fast) add("SA", "Sun–Abraham", D.sunAbraham(P).overall, "--sa", true, "interaction-weighted");
-    add("BJS", "Borusyak–Jaravel–Spiess", D.bjs(P).overall, "--bjs", true, "imputation");
+    add("BJS", "Borusyak–Jaravel–Spiess", bjs.overall, "--bjs", true, "imputation");
     if (!fast) {
       add("GARD", "Gardner two-stage", D.gardner(P).overall, "--bjs", true, "identical to BJS here");
       add("ETWFE", "Wooldridge ETWFE", D.etwfe(P).overall, "--sa", true, "saturated interactions");
@@ -196,16 +197,17 @@
     var lo = -Math.min(5, P.T - 2), hi = Math.min(6, P.T - 2);
     var hasNever = D.hasNever(P);
     var es = P.design === "switching" ? null : D.eventStudy(P, lo, hi);
+    var est = estimatorSet(P);
     R = {
-      est: estimatorSet(P),
+      est: est,
       truth: truthFor(P),
       wts: D.dcdhWeights(P),
       bacon: D.bacon(P),
       es: es,
       esWindow: [lo, hi],
       trueDyn: D.trueDynamic(P),
-      csDyn: P.design === "switching" ? {} : D.csAggregate(P, D.csAttGT(P, hasNever ? "never" : "notyet")).dynamic,
-      bjsDyn: P.design === "switching" ? {} : D.bjs(P).dynamic,
+      csDyn: est.csDyn || {},
+      bjsDyn: est.bjsDyn || {},
       honest: es ? D.honestDid(es.coef, es.se, "RM") : null,
       ci: {},
       ciDone: false,
